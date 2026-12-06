@@ -90,8 +90,7 @@ jobs:
         run: npm install --global @pkl-community/pkl@0.27.2
       - name: Hydrate the required ElementPlus projection fixture
         if: ${{ (github.event_name == 'merge_group' || matrix.cohort == 'typechecker') && contains(fromJSON(inputs.rust-plan).packages, 'vize_canon') }}
-        uses: ./.github/actions/hydrate-pinned-fixture
-        with: { fixture: tests/_fixtures/_git/element-plus }
+        run: node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 1 --fixtures element-plus
       - name: Build and run the affected Rust test cohort
         id: cohort
         # Preserve affected package feature unification; the shared cohort
