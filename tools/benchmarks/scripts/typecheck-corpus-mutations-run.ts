@@ -53,13 +53,15 @@ function checkRevision(set: MutationSet, corpus: Corpus): void {
   if (corpus.submodule !== set.submodule) {
     throw new Error(`${set.corpus}: the corpus is ${corpus.submodule}, the set ${set.submodule}`);
   }
-  const tree = spawnSync("git", ["-C", repoRoot, "ls-tree", "HEAD", set.submodule], {
-    encoding: "utf8",
-  });
-  const pinned = /^160000 commit ([0-9a-f]{40})\t/u.exec(tree.stdout)?.[1];
+  const registry = JSON.parse(
+    readFileSync(join(repoRoot, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8"),
+  ) as { projects: Array<{ fixturePath: string; revision: string }> };
+  const pinned = registry.projects.find(
+    (project) => project.fixturePath === set.submodule,
+  )?.revision;
   if (pinned !== set.revision) {
     throw new Error(
-      `${set.corpus}: the mutations target ${set.revision}, the checkout pins ${pinned ?? tree.stderr}; re-pin tools/benchmarks/typecheck-corpora/mutations/${set.corpus}.json`,
+      `${set.corpus}: the mutations target ${set.revision}, the manifest pins ${pinned ?? "no fixture"}; re-pin tools/benchmarks/typecheck-corpora/mutations/${set.corpus}.json`,
     );
   }
 }

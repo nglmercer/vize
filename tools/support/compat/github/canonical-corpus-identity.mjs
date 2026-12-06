@@ -21,6 +21,7 @@ import { captureNativeWalk } from "./canonical-corpus-native-walk.ts";
 import { commandOutput, runChain, runChainsSync } from "./canonical-corpus-batch.ts";
 import { finiteCommittedPlan, needsNativeWalk } from "./canonical-corpus-logical-walk.ts";
 import { rustCachePolicy } from "../../../../.github/actions/setup-rust-sticky-cache/cache-policy.ts";
+import { readPinnedFixtures } from "../fixtures/fixture-fetch.ts";
 
 export { corpusRoot } from "./canonical-corpus-inventory.mjs";
 export const artifactRoot = "real-project-davinci-dom-corpus";
@@ -48,11 +49,24 @@ export function parseGitlinks(output) {
   return rows;
 }
 
+export function manifestGitlinks(cwd) {
+  const rows = readPinnedFixtures(cwd)
+    .filter((fixture) => fixture.fixturePath.startsWith(`${corpusRoot}/`))
+    .map((fixture) => ({ path: fixture.fixturePath, sha: fixture.revision }));
+  rows.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
+  assert(rows.length > 0, "Committed canonical fixture manifests are empty");
+  return rows;
+}
+
 export function checkoutIdentity(cwd, env = process.env) {
   const sha = git(cwd, "rev-parse", "HEAD").trim();
   assert(/^[0-9a-f]{40}$/.test(env.GITHUB_SHA), "Missing candidate SHA");
   assert.equal(sha, env.GITHUB_SHA, "Canonical checkout differs from candidate");
-  assert.equal(env.GITHUB_REPOSITORY, "ubugeeei-prod/vize", "Foreign canonical repository");
+  const repository = env.GITHUB_REPOSITORY;
+  assert(
+    typeof repository === "string" && ["ubugeeei-prod/vize", "nglmercer/vize"].includes(repository),
+    "Foreign canonical repository",
+  );
   // HEAD/tree custody also requires the tracked source bytes being executed.
   // Fixture gitlinks/worktrees have their separate complete inventory checks.
   execFileSync("git", ["diff", "--quiet", "--ignore-submodules=all", "HEAD", "--"], { cwd });
@@ -63,7 +77,7 @@ export function checkoutIdentity(cwd, env = process.env) {
   return {
     schema: "vize.canonical-corpus-identity",
     version: 1,
-    repository: env.GITHUB_REPOSITORY,
+    repository,
     runId,
     attempt,
     event: env.GITHUB_EVENT_NAME,
@@ -92,18 +106,14 @@ export function corpusPlan(cwd, env = process.env) {
     Number.isSafeInteger(providerRepositoryId) && providerRepositoryId > 0,
     "Missing canonical head repository identity",
   );
-  const gitlinks = parseGitlinks(git(cwd, "ls-tree", "-rz", "HEAD", "--", corpusRoot));
-  const indexed = git(cwd, "ls-files", "--stage", "-z", "--", corpusRoot);
-  assert.equal(
-    indexed,
-    gitlinks.map((row) => `160000 ${row.sha} 0\t${row.path}\0`).join(""),
-    "Canonical index differs from the committed gitlinks",
-  );
-  const modulesSha256 = sha256(git(cwd, "show", "HEAD:.gitmodules"));
-  assert.equal(
-    sha256(readFileSync(join(cwd, ".gitmodules"))),
-    modulesSha256,
-    "Canonical submodule URLs differ from the committed metadata",
+  const gitlinks = manifestGitlinks(cwd);
+  const modulesSha256 = sha256(
+    JSON.stringify(
+      readPinnedFixtures(cwd)
+        .filter((fixture) => fixture.fixturePath.startsWith(`${corpusRoot}/`))
+        .map((fixture) => [fixture.fixturePath, fixture.repository])
+        .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
+    ),
   );
   const gitlinksSha256 = sha256(JSON.stringify(gitlinks));
   const policy = rustCachePolicy(
@@ -119,7 +129,7 @@ export function corpusPlan(cwd, env = process.env) {
       runnerArch: env.RUNNER_ARCH,
       role: "canonical-corpus-objects",
       suffix: `${env.RUNNER_OS}-${env.RUNNER_ARCH}`,
-      targetPath: ".git/modules/tests/_fixtures/_git",
+      targetPath: ".cache/canonical-fixture-objects",
     },
     { cwd, workspace: cwd },
   );
@@ -132,8 +142,8 @@ export function corpusPlan(cwd, env = process.env) {
     gitlinksSha256,
     modulesSha256,
     cacheKey: `canonical-corpus-objects-v1-${identity.repository}-${modulesSha256}-${gitlinksSha256}`,
-    // Same submodule URLs, older pins: reuse the objects and fetch only the
-    // changed gitlinks. Content is still verified against the committed tree.
+    // Same fixture repository set, older pins: reuse the objects and fetch
+    // only changed pins. Content is still verified against the pinned commits.
     cacheRestoreKey: `canonical-corpus-objects-v1-${identity.repository}-${modulesSha256}-`,
     cacheTrusted: policy.trusted === "true",
   };

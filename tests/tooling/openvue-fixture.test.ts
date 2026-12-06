@@ -36,20 +36,12 @@ test("OpenVue source, license, globs, and App E2E selectors stay pinned together
       "apps/volt/**/*.vue": 628,
     },
   });
-  assert.equal(
-    execFileSync("git", ["config", "-f", ".gitmodules", "--get", `submodule.${fixturePath}.url`], {
-      cwd: root,
-      encoding: "utf8",
-    }).trim(),
-    OPENVUE_SOURCE.repository,
-  );
-  assert.equal(
-    execFileSync("git", ["ls-files", "--stage", "--", fixturePath], {
-      cwd: root,
-      encoding: "utf8",
-    }).trim(),
-    `160000 ${OPENVUE_SOURCE.revision} 0\t${fixturePath}`,
-  );
+  const registry = JSON.parse(
+    fs.readFileSync(path.join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8"),
+  ) as { projects: Array<{ fixturePath: string; repository: string; revision: string }> };
+  const pinned = registry.projects.find((project) => project.fixturePath === fixturePath);
+  assert.equal(pinned?.repository, OPENVUE_SOURCE.repository);
+  assert.equal(pinned?.revision, OPENVUE_SOURCE.revision);
   assert.deepEqual(openVueApp.check?.patterns, Object.keys(OPENVUE_SOURCE.verifiedVueFiles));
   assert.deepEqual(openVueApp.lint?.patterns, Object.keys(OPENVUE_SOURCE.verifiedVueFiles));
   assert.equal(openVueApp.check?.tsconfig, "packages/primevue/tsconfig.json");

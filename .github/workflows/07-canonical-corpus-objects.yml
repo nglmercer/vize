@@ -7,10 +7,11 @@ name: Canonical corpus objects
 # prefix) and still verify every checked-out byte against the committed tree.
 on:
   push:
-    branches: [main]
+    branches: [ main ]
     paths:
-      - .gitmodules
-      - "tests/_fixtures/_git/**"
+      - tests/_fixtures/vue-ecosystem-fixtures.json
+      - tests/_fixtures/vue-benchmarks-upstream.json
+      - tools/support/compat/fixtures/fixture-fetch.ts
       - .github/workflows/07-canonical-corpus-objects.yml
       - tools/ci/workflows/07-canonical-corpus-objects/scripts/**
   schedule:
@@ -23,6 +24,7 @@ concurrency:
   cancel-in-progress: false
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  VIZE_FIXTURE_OBJECT_CACHE: ${{ github.workspace }}/.cache/canonical-fixture-objects
 jobs:
   seed:
     name: Seed canonical fixture objects
@@ -48,9 +50,9 @@ jobs:
         id: objects
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
         with:
-          path: .git/modules/tests/_fixtures/_git
+          path: .cache/canonical-fixture-objects
           key: ${{ steps.corpus-plan.outputs.cache-key }}
           restore-keys: ${{ steps.corpus-plan.outputs.cache-restore-key }}
       - name: Fetch pinned fixture objects
         if: ${{ steps.objects.outputs.cache-hit != 'true' }}
-        run: git submodule update --init --checkout --depth 1 --jobs 32 -- tests/_fixtures/_git
+        run: node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 32

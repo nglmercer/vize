@@ -21,16 +21,17 @@ await test("actual input edits, removals and renames select the full canonical c
     git("init", "--quiet");
     git("config", "user.email", "fixture@example.invalid");
     git("config", "user.name", "Fixture");
-    writeFileSync(join(directory, ".gitmodules"), "original\n");
-    git("add", ".gitmodules");
+    execFileSync("mkdir", ["-p", join(directory, "tests/_fixtures")]);
+    writeFileSync(join(directory, "tests/_fixtures/vue-benchmarks-upstream.json"), "original\n");
+    git("add", "tests/_fixtures/vue-benchmarks-upstream.json");
     git("commit", "--quiet", "-m", "original");
     const original = git("rev-parse", "HEAD");
-    git("mv", ".gitmodules", "authored metadata.txt");
+    git("mv", "tests/_fixtures/vue-benchmarks-upstream.json", "authored metadata.txt");
     git("commit", "--quiet", "-m", "rename");
     const renamed = git("rev-parse", "HEAD");
     assert.deepEqual(changedPaths(original, renamed, directory), [
-      ".gitmodules",
       "authored metadata.txt",
+      "tests/_fixtures/vue-benchmarks-upstream.json",
     ]);
     for (const event of ["pull_request", "merge_group"])
       assert.equal(
@@ -44,9 +45,9 @@ await test("actual input edits, removals and renames select the full canonical c
 
 await test("selection covers pinned inputs, drivers and real producers in both contexts", () => {
   const inputs = [
-    ".gitmodules",
     "tests/_fixtures/_git/vue-benchmarks",
     "tests/_fixtures/vue-ecosystem-fixtures.json",
+    "tests/_fixtures/vue-benchmarks-upstream.json",
     "tests/_fixtures/differential/compiler/ssr-builtins-7891/App.vue.txt",
     "tests/_fixtures/differential/compiler/n8n-if-key-regression/diagnostics.json",
     "tests/_fixtures/davinci-pug/corpus-baseline.tsv",
@@ -104,17 +105,23 @@ await test("selection covers pinned inputs, drivers and real producers in both c
     // Fixture metadata and workflows the canonical jobs never read.
     for (const unread of [
       "tests/_fixtures/fixture-compatibility-ledger.json",
-      "tests/_fixtures/vue-benchmarks-upstream.json",
       "tests/_fixtures/differential/lint/authored/cases.json",
       ".github/workflows/10-app-e2e.yml",
       ".github/workflows/07-canonical-corpus-objects.yml",
     ])
       assert.equal(canonicalCorpusRequired([unread], event), false, unread);
   }
-  assert.throws(() => canonicalCorpusRequired([".gitmodules"], "workflow_dispatch"));
+  assert.throws(() =>
+    canonicalCorpusRequired(["tests/_fixtures/vue-ecosystem-fixtures.json"], "workflow_dispatch"),
+  );
   for (const path of ["/outside", "../escape", "a/./b", "", "a\0b"])
     assert.throws(() => canonicalCorpusRequired([path], "pull_request"));
-  assert.throws(() => canonicalCorpusRequired([".gitmodules", "../escape"], "merge_group"));
+  assert.throws(() =>
+    canonicalCorpusRequired(
+      ["tests/_fixtures/vue-ecosystem-fixtures.json", "../escape"],
+      "merge_group",
+    ),
+  );
 });
 
 const needs = (required: string, result: string, event = "pull_request") => ({
@@ -201,6 +208,7 @@ await test("ordinary source and queue reports require the strict reusable execut
   assert.deepEqual(corpus.env, {
     CARGO_TERM_COLOR: "always",
     FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true,
+    VIZE_FIXTURE_OBJECT_CACHE: "${{ github.workspace }}/.cache/canonical-fixture-objects",
   });
   assert.equal(corpus.jobs["davinci-dom-corpus"]["timeout-minutes"], 120);
 });

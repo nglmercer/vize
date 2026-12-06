@@ -50,8 +50,11 @@ void test("the pair checks four pinned corpora cold and plants every one", () =>
     // No run reads or writes a tsbuildinfo.
     assert.equal(corpus.tsconfig.compilerOptions.incremental, false, corpus.id);
   }
-  const gitmodules = readFileSync(join(root, ".gitmodules"), "utf8");
-  for (const corpus of CORPORA) assert.ok(gitmodules.includes(`path = ${corpus.submodule}\n`));
+  const registry = JSON.parse(
+    readFileSync(join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8"),
+  ) as { projects: Array<{ fixturePath: string }> };
+  const fixturePaths = new Set(registry.projects.map((project) => project.fixturePath));
+  for (const corpus of CORPORA) assert.ok(fixturePaths.has(corpus.submodule), corpus.id);
   assert.deepEqual(
     selectCorpora("").map((corpus) => corpus.id),
     CORPORA.map((corpus) => corpus.id),

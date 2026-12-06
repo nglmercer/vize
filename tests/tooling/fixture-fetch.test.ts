@@ -468,3 +468,30 @@ test("an uninspectable unborn checkout is invalid and never overwritten", () => 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("the object cache rehydrates a pinned fixture without contacting upstream", () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "vize-fixture-object-cache-"));
+  try {
+    const upstream = path.join(directory, "upstream");
+    const consumer = path.join(directory, "consumer");
+    const cache = path.join(directory, "object-cache");
+    const { pinned } = initializeUpstream(upstream);
+    mkdirSync(consumer, { recursive: true });
+    writeManifests(consumer, upstream, pinned);
+    const env = { VIZE_FIXTURE_OBJECT_CACHE: cache };
+    const first = runFixtureFetch(consumer, ["fetch", "--fixtures", "consumer-fixture"], env);
+    assert.equal(first.status, 0, first.stderr || first.stdout);
+
+    renameSync(upstream, `${upstream}.moved`);
+    rmSync(path.join(consumer, "tests/_fixtures/_git/consumer-fixture"), {
+      recursive: true,
+      force: true,
+    });
+    const second = runFixtureFetch(consumer, ["fetch", "--fixtures", "consumer-fixture"], env);
+    assert.equal(second.status, 0, second.stderr || second.stdout);
+    const fixture = path.join(consumer, "tests/_fixtures/_git/consumer-fixture");
+    assert.equal(git(fixture, ["rev-parse", "HEAD"]), pinned);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

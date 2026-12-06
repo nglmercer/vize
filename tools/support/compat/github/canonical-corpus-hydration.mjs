@@ -2,22 +2,38 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { artifactRoot, corpusRoot, sha256 } from "./canonical-corpus-identity.mjs";
+import { artifactRoot, sha256 } from "./canonical-corpus-identity.mjs";
 
 export function forcedCheckoutArgs(gitlinks) {
   return [
-    "submodule",
-    "update",
-    "--init",
-    "--checkout",
-    "--force",
-    "--depth",
-    "1",
+    "tools/support/compat/fixtures/fixture-fetch.ts",
+    "fetch",
     "--jobs",
     "32",
-    "--",
-    ...gitlinks.map((row) => row.path),
+    "--force",
+    "--fixtures",
+    gitlinks.map((row) => row.path).join(","),
   ];
+}
+
+function directStatusEvidence(cwd, gitlinks) {
+  const lines = [];
+  let failed = 0;
+  for (const row of gitlinks) {
+    const result = spawnSync("git", ["-C", row.path, "rev-parse", "HEAD"], {
+      cwd,
+      encoding: "utf8",
+    });
+    const head = result.status === 0 ? result.stdout.trim() : "";
+    if (!/^[0-9a-f]{40}$/.test(head)) {
+      failed += 1;
+      lines.push(`-${row.sha} ${row.path}`);
+    } else {
+      if (head !== row.sha) failed += 1;
+      lines.push(`${head === row.sha ? " " : "+"}${head} ${row.path}`);
+    }
+  }
+  return { text: `${lines.join("\n")}\n`, failed };
 }
 
 export function recoverFixtureCheckout(cwd, plan, execute = spawnSync) {
@@ -26,10 +42,10 @@ export function recoverFixtureCheckout(cwd, plan, execute = spawnSync) {
   assert.deepEqual(
     readFileSync(join(directory, "selected-gitlinks.txt"), "utf8").trim().split("\n"),
     plan.gitlinks.map((row) => row.path),
-    "Hydration selection differs from committed gitlinks",
+    "Hydration selection differs from committed fixture manifests",
   );
   const args = forcedCheckoutArgs(plan.gitlinks);
-  const result = execute("git", args, { cwd, maxBuffer: 64 * 1024 * 1024 });
+  const result = execute("node", args, { cwd, maxBuffer: 64 * 1024 * 1024 });
   const stdout = result.stdout || Buffer.alloc(0);
   const stderr = result.stderr || Buffer.alloc(0);
   writeFileSync(join(directory, "hydration-stdout.log"), stdout);
@@ -56,25 +72,22 @@ export function recoverFixtureCheckout(cwd, plan, execute = spawnSync) {
     !result.error && !result.signal && result.status === 0,
     "Forced canonical checkout failed; raw Git diagnostics are retained",
   );
-  const status = execute("git", ["submodule", "status", "--", corpusRoot], {
-    cwd,
-    encoding: "utf8",
-  });
-  const statusStderr = status.stderr || "";
+
+  const statusEvidence = directStatusEvidence(cwd, plan.gitlinks);
+  const statusStderr = "";
   writeFileSync(join(directory, "hydration-status-stderr.log"), statusStderr);
-  process.stderr.write(statusStderr);
+  writeFileSync(join(directory, "submodule-status.txt"), statusEvidence.text);
   Object.assign(receipt, {
-    statusStatus: status.status,
-    statusSignal: status.signal,
-    statusError: status.error?.message,
+    statusStatus: statusEvidence.failed === 0 ? 0 : 1,
+    statusSignal: null,
+    statusError: undefined,
     statusStderrSha256: sha256(statusStderr),
   });
   writeReceipt();
   assert(
-    !status.error && !status.signal && status.status === 0,
-    "Cannot observe hydrated submodules",
+    statusEvidence.failed === 0,
+    "Cannot observe hydrated fixture checkouts at their manifest pins",
   );
-  writeFileSync(join(directory, "submodule-status.txt"), status.stdout);
 }
 
 export function validateHydration(directory, identity) {

@@ -47,19 +47,30 @@ const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptsDir, "..", "..", "..");
 type Side = "base" | "head";
 
-/** The submodules holding the selected corpora: the longest .gitmodules path prefixing each source. */
+function manifestFixturePaths(): string[] {
+  const registry = JSON.parse(
+    readFileSync(join(repoRoot, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8"),
+  ) as { projects: Array<{ fixturePath: string }> };
+  const benchmark = JSON.parse(
+    readFileSync(join(repoRoot, "tests/_fixtures/vue-benchmarks-upstream.json"), "utf8"),
+  ) as { fixturePath: string };
+  return [
+    ...new Set([...registry.projects.map((project) => project.fixturePath), benchmark.fixturePath]),
+  ];
+}
+
+/** The pinned fixtures holding the selected corpora: the longest fixture path prefixing each source. */
 export function corpusSubmodules(
   corpora: ReadonlyArray<{ id: string; source: string }>,
-  gitmodules = readFileSync(join(repoRoot, ".gitmodules"), "utf8"),
+  paths = manifestFixturePaths(),
 ): string[] {
-  const paths = [...gitmodules.matchAll(/^\s*path\s*=\s*(\S+)\s*$/gmu)].map((match) => match[1]!);
   return corpora.map((corpus) => {
     const path = paths
       .filter(
         (candidate) => corpus.source === candidate || corpus.source.startsWith(`${candidate}/`),
       )
       .sort((a, b) => b.length - a.length)[0];
-    if (!path) throw new Error(`${corpus.id}: no submodule holds ${corpus.source}`);
+    if (!path) throw new Error(`${corpus.id}: no pinned fixture holds ${corpus.source}`);
     return path;
   });
 }

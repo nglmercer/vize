@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { checkoutIdentity, parseGitlinks } from "./canonical-corpus-identity.mjs";
+import { checkoutIdentity, manifestGitlinks } from "./canonical-corpus-identity.mjs";
 import { gitObjectId } from "./canonical-corpus-inventory.mjs";
 import { cycleOwner } from "./canonical-corpus-logical-walk.ts";
 import { qualifyProbeVectors } from "./canonical-corpus-finite-walk.mjs";
@@ -306,15 +306,7 @@ export function runCanonicalProbe(cwd, output, env = process.env) {
   const actual = checkoutIdentity(cwd, env);
   for (const key of ["sha", "tree", "runId", "attempt", "repository"])
     assert.equal(identity[key], actual[key], `Foreign diagnostic ${key}`);
-  assert.deepEqual(
-    identity.gitlinks,
-    parseGitlinks(
-      execFileSync("git", ["ls-tree", "-rz", "HEAD", "--", "tests/_fixtures/_git"], {
-        cwd,
-        encoding: "utf8",
-      }),
-    ),
-  );
+  assert.deepEqual(identity.gitlinks, manifestGitlinks(cwd));
   assert.equal(identity.gitlinksSha256, sha256(JSON.stringify(identity.gitlinks)));
   assert.equal(identity.gitlinks.length, 149);
   assert(

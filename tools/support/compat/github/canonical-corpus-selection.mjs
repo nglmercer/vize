@@ -9,7 +9,7 @@ import { aggregateCheckNeedsResults } from "./require-needs-success.ts";
 // derives the read set from the workflows, script imports, Cargo path
 // dependencies and literal fixture paths.
 const inputs = [
-  /^\.gitmodules$/,
+  /^tests\/_fixtures\/vue-benchmarks-upstream\.json$/,
   // The workflows on the PR/queue call path and the local actions they use.
   /^\.github\/workflows\/(?:check|pr-source-checks|07-canonical-corpus)\.yml$/,
   /^\.github\/actions\/(?:setup-rust-script|setup-wild-http-recovery|setup-rust-sticky-cache|reuse-rust-target)\//,
@@ -20,8 +20,8 @@ const inputs = [
   /^davinci\//,
   /^crates\/vize_(?:atelier_|armature\/|canon\/|carton\/|croquis\/|croquis_cf\/|curator\/|relief\/)/,
   /^upstream\/forks\//,
-  // Pinned gitlinks, the committed fixture SFCs swept by production reach,
-  // and the fixture folders the observer binaries and recorder read.
+  // The hydrated fixture folders swept by the observer binaries and recorder.
+  // Their pins live in the fixture manifests matched below.
   /^tests\/_fixtures\/_git\//,
   /^tests\/_fixtures\/(?:.*\/)?[^/]*\.vue$/,
   /^tests\/_fixtures\/davinci-pug\//,

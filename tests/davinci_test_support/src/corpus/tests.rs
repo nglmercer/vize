@@ -79,7 +79,7 @@ fn partial_hydration_is_pinned_exactly() {
         cstr!("{error}"),
         "differential corpus is not closure evidence: 141 of 146 indexed fixture submodules \
          are missing (unhydrated); first missing `tests/_fixtures/_git/project-005`; hydrate \
-         with `git submodule update --init --checkout`"
+         with `node tools/support/compat/fixtures/fixture-fetch.ts fetch`"
     );
 }
 

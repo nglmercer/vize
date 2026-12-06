@@ -2,7 +2,7 @@
 
 Projects under `_git/` are read-only upstream test inputs pinned by repository/revision manifests.
 They are not covered by Vize's license. Each project's revision, SPDX expression, and preserved license files
-are recorded in `vue-ecosystem-fixtures.json`. The benchmark-only `vue-benchmarks` submodule is
+are recorded in `vue-ecosystem-fixtures.json`. The benchmark-only `vue-benchmarks` fixture is
 registered separately in `vue-benchmarks-upstream.json`; it adds no ecosystem/App membership,
 product oracle, current performance result, or native migration credit.
 
@@ -18,11 +18,12 @@ roots. A clean checkout at a different revision is repaired by fetching the pin 
 it out. Any tracked or untracked local work makes the checkout foreign instead: `fetch` refuses it
 rather than discarding or overwriting local files, so save or remove that work before retrying.
 Symlinked fixture paths and symlinked ancestors are refused before any write. Use `list` or `status` to inspect the manifest selection before fetching. Lanes that exercise upstream test applications pass `--recursive`, which hydrates any submodules inside the pinned upstream checkout; those nested pins are still fixed by the pinned top-level revision.
-Manifest/direct hydration is the canonical path for ordinary automation and local fixture setup. The legacy
-submodule metadata still mirrors the same pins while the canonical Davinci object-cache evidence is migrated;
-that remaining cache path is the only intentional submodule-dependent lane and is retired separately.
-Local commands that inspect the canonical Davinci object-cache evidence therefore still require the legacy
-submodule metadata/objects; ordinary fixture consumers should use `fixture-fetch.ts` instead.
+Manifest/direct hydration is the canonical path for automation, canonical Davinci evidence, and local
+fixture setup. The parent repository no longer carries fixture gitlinks or `.gitmodules`; hydrated fixture
+checkouts are ignored independent Git worktrees. The canonical object cache stores bare fixture object
+repositories under `.cache/canonical-fixture-objects` and is keyed by the same manifest pins.
+Submodules may still exist *inside* a pinned upstream checkout when that upstream project declares them;
+`--recursive` hydrates only those nested upstream inputs.
 
 If an upstream revision publishes no license, record `NONE` with no license files instead of
 guessing a license. The entry remains an external, read-only pinned checkout and does not grant permission
@@ -41,7 +42,7 @@ each recorded as `honored` (with the behavioral probe that proves it),
 `tests/tooling/vite-plugin-vue-option-parity.test.ts` re-enumerates the pinned upstream surface and
 fails when an entry is missing, so a new or newly honored option cannot pass unrecorded.
 
-`fixture-compatibility-ledger.json` joins every pinned gitlink to its ecosystem-matrix and App E2E
+`fixture-compatibility-ledger.json` joins every manifest-pinned fixture to its ecosystem-matrix and App E2E
 memberships. Each project also has explicit `dialectCoverage`: `unknown`, or `partial` with
 evidence-backed presence claims. Partial project presence never classifies every source file or
 counts as a per-case zero-fallback pass. A pinned `package.json` Vue declaration proves version

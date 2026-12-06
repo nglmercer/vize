@@ -3,14 +3,16 @@ import "../../lib/Actions.pkl" as ci
 name = "Canonical corpus objects"
 // Seeds the immutable fixture object cache that the PR and queue canonical
 // observers restore. Only trusted default-branch runs write it; pull requests
-// and merge groups only read it (exact pins first, then the same .gitmodules
-// prefix) and still verify every checked-out byte against the committed tree.
+// and merge groups only read it (exact pins first, then the same manifest
+// repository-set prefix) and still verify every checked-out byte against the
+// pinned fixture commits.
 on {
   push {
     branches = List("main")
     paths = new Listing {
-      ".gitmodules"
-      "tests/_fixtures/_git/**"
+      "tests/_fixtures/vue-ecosystem-fixtures.json"
+      "tests/_fixtures/vue-benchmarks-upstream.json"
+      "tools/support/compat/fixtures/fixture-fetch.ts"
       ".github/workflows/07-canonical-corpus-objects.yml"
       "tools/ci/workflows/07-canonical-corpus-objects/scripts/**"
     }
@@ -26,7 +28,10 @@ concurrency {
   group = "canonical-corpus-objects-${{ github.ref }}"
   `cancel-in-progress` = false
 }
-env { FORCE_JAVASCRIPT_ACTIONS_TO_NODE24 = true }
+env {
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24 = true
+  VIZE_FIXTURE_OBJECT_CACHE = "${{ github.workspace }}/.cache/canonical-fixture-objects"
+}
 jobs {
   seed {
     name = "Seed canonical fixture objects"
@@ -68,7 +73,7 @@ jobs {
         id = "objects"
         uses = ci.cache
         with {
-          path = ".git/modules/tests/_fixtures/_git"
+          path = ".cache/canonical-fixture-objects"
           key = "${{ steps.corpus-plan.outputs.cache-key }}"
           `restore-keys` = "${{ steps.corpus-plan.outputs.cache-restore-key }}"
         }
@@ -76,7 +81,7 @@ jobs {
       new Dynamic {
         name = "Fetch pinned fixture objects"
         `if` = "${{ steps.objects.outputs.cache-hit != 'true' }}"
-        run = "git submodule update --init --checkout --depth 1 --jobs 32 -- tests/_fixtures/_git"
+        run = "node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 32"
       }
     }
   }

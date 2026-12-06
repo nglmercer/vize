@@ -8,7 +8,7 @@ import {
   captureCorpus,
   collectFiles,
   corpusPlan,
-  parseGitlinks,
+  manifestGitlinks,
   sameCorpus,
   sha256,
   validateFiles,
@@ -18,10 +18,6 @@ import { validateObserverLog } from "../../tools/support/compat/github/canonical
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const historicalFiles = 42998;
 const historicalGitlinks = 147;
-const original = execFileSync("git", ["ls-tree", "-rz", "HEAD", "--", "tests/_fixtures/_git"], {
-  encoding: "utf8",
-});
-
 await test("tracked parent drift refuses unchanged HEAD while restored source and committed growth pass", () => {
   const temporary = mkdtempSync(join(tmpdir(), "canonical-parent-source-"));
   const root = join(temporary, "root");
@@ -56,7 +52,26 @@ await test("tracked parent drift refuses unchanged HEAD while restored source an
     writeFileSync(join(fixture, "Original.vue"), "<template>unchanged authored input</template>\n");
     commit(fixture);
     const path = "tests/_fixtures/_git/original";
-    run(root, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", fixture, path);
+    mkdirSync(join(root, "tests/_fixtures/_git"), { recursive: true });
+    run(root, "-c", "protocol.file.allow=always", "clone", "--quiet", fixture, path);
+    const writeManifests = () => {
+      const revision = run(fixture, "rev-parse", "HEAD");
+      writeFileSync(
+        join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"),
+        JSON.stringify({
+          projects: [{ id: "original", fixturePath: path, repository: fixture, revision }],
+        }),
+      );
+      writeFileSync(
+        join(root, "tests/_fixtures/vue-benchmarks-upstream.json"),
+        JSON.stringify({
+          fixturePath: path,
+          repository: fixture,
+          revision,
+        }),
+      );
+    };
+    writeManifests();
     writeFileSync(join(root, "Cargo.lock"), "# authored source control\n");
     writeFileSync(join(root, "rust-toolchain.toml"), '[toolchain]\nchannel="stable"\n');
     const source = join(root, "compiler.rs");
@@ -107,7 +122,33 @@ await test("tracked parent drift refuses unchanged HEAD while restored source an
     const checkout = join(root, path);
     writeFileSync(join(checkout, "Added.vue"), "<template>committed growth</template>\n");
     commit(checkout);
-    run(root, "add", path);
+    writeFileSync(
+      join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"),
+      JSON.stringify({
+        projects: [
+          {
+            id: "original",
+            fixturePath: path,
+            repository: fixture,
+            revision: run(checkout, "rev-parse", "HEAD"),
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      join(root, "tests/_fixtures/vue-benchmarks-upstream.json"),
+      JSON.stringify({
+        fixturePath: path,
+        repository: fixture,
+        revision: run(checkout, "rev-parse", "HEAD"),
+      }),
+    );
+    run(
+      root,
+      "add",
+      "tests/_fixtures/vue-ecosystem-fixtures.json",
+      "tests/_fixtures/vue-benchmarks-upstream.json",
+    );
     run(root, "commit", "--quiet", "-m", "complete committed fixture growth");
     const expanded = captureCorpus(root, { ...env, GITHUB_SHA: run(root, "rev-parse", "HEAD") });
     assert.equal(expanded.files.length, before.files.length + 1);
@@ -163,7 +204,7 @@ await test("fixture object cache is committed-gitlink keyed and read-only for PR
       assert.equal(plan.cacheTrusted, trusted);
       assert.equal(plan.providerSha, event === "pull_request" ? "e".repeat(40) : sha);
       assert.equal(plan.providerRepositoryId, event === "pull_request" ? 199 : 99);
-      assert.deepEqual(plan.gitlinks, parseGitlinks(original));
+      assert.deepEqual(plan.gitlinks, manifestGitlinks(process.cwd()));
       assert.equal(plan.tree, git("rev-parse", "HEAD^{tree}"));
       keys.add(plan.cacheKey);
       assert.equal(plan.cacheKey, `${plan.cacheRestoreKey}${plan.gitlinksSha256}`);
@@ -195,22 +236,6 @@ await test("fixture object cache is committed-gitlink keyed and read-only for PR
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
-});
-
-await test("committed fixture parsing refuses duplicate, conflict and foreign gitlinks", () => {
-  assert.equal(
-    parseGitlinks(original)
-      .map(({ path, sha }) => `160000 commit ${sha}\t${path}\0`)
-      .join(""),
-    original,
-  );
-  for (const value of [
-    original + original.split("\0")[0] + "\0",
-    original.replace("160000 commit", "100644 blob"),
-    original.replace("tests/_fixtures/_git/", "../outside/"),
-    original.replace(/commit [0-9a-f]{40}/, `commit ${"0".repeat(40)}`),
-  ])
-    assert.throws(() => parseGitlinks(value));
 });
 
 await test("whole Vue bytes are observed and the original corpus exclusions remain", () => {
@@ -273,6 +298,7 @@ await test("full file manifests refuse shrinkage, duplication, byte digest and p
     mutate(forged);
     assert.throws(() => validateFiles(forged, committedFiles));
   }
+  const manifestRows = manifestGitlinks(process.cwd());
   const identity = {
     schema: "vize.canonical-corpus-identity",
     version: 1,
@@ -285,8 +311,8 @@ await test("full file manifests refuse shrinkage, duplication, byte digest and p
     attempt: 1,
     repository: "ubugeeei-prod/vize",
     event: "merge_group",
-    gitlinks: parseGitlinks(original),
-    gitlinksSha256: sha256(original),
+    gitlinks: manifestRows,
+    gitlinksSha256: sha256(JSON.stringify(manifestRows)),
     modulesSha256: "d".repeat(64),
   };
   sameCorpus(identity, structuredClone(identity));

@@ -183,15 +183,16 @@ test("planned tasks, fixtures, and mutable identities are exact and unique", () 
     scripts: Record<string, string>;
   };
   const scripts = packageScripts("tests", manifest.scripts);
-  const gitmodulePaths = new Set(
-    execFileSync("git", ["config", "-f", ".gitmodules", "--get-regexp", "path"], {
-      cwd: root,
-      encoding: "utf8",
-    })
-      .trim()
-      .split("\n")
-      .map((line) => line.split(/\s+/).at(-1)),
-  );
+  const registry = JSON.parse(
+    fs.readFileSync(path.join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8"),
+  ) as { projects: Array<{ fixturePath: string }> };
+  const benchmark = JSON.parse(
+    fs.readFileSync(path.join(root, "tests/_fixtures/vue-benchmarks-upstream.json"), "utf8"),
+  ) as { fixturePath: string };
+  const gitmodulePaths = new Set([
+    ...registry.projects.map((project) => project.fixturePath),
+    benchmark.fixturePath,
+  ]);
   const rows = [...fullAppE2eRows, ...readinessRows];
   assert.deepEqual(
     rows.map((row) => [row.profile, row.suite, row.shard, row.task, row.fixtures]),

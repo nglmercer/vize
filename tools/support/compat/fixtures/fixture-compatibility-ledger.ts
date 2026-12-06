@@ -135,27 +135,14 @@ export function createCompatibilityContext(rootDir = moduleRoot): CompatibilityC
   const registry = JSON.parse(
     fs.readFileSync(path.join(rootDir, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8"),
   ) as { projects: readonly RegistryProject[] };
-  const gitmodulePaths = execFileSync(
-    "git",
-    ["config", "-f", ".gitmodules", "--get-regexp", "^submodule\\..*\\.path$"],
-    { cwd: rootDir, encoding: "utf8" },
-  )
-    .trim()
-    .split("\n")
-    .map((line) => lastField(line, /\s+/))
-    // Match the gitlink query below: upstream profiling sources are not fixtures.
+  const benchmark = JSON.parse(
+    fs.readFileSync(path.join(rootDir, "tests/_fixtures/vue-benchmarks-upstream.json"), "utf8"),
+  ) as { fixturePath: string };
+  const gitlinkPaths = [
+    ...new Set([...registry.projects.map((project) => project.fixturePath), benchmark.fixturePath]),
+  ]
     .filter((fixturePath) => fixturePath.startsWith("tests/_fixtures/_git/"))
     .sort(compareCodepoints);
-  const gitlinkPaths = execFileSync("git", ["ls-files", "-s", "tests/_fixtures/_git"], {
-    cwd: rootDir,
-    encoding: "utf8",
-  })
-    .trim()
-    .split("\n")
-    .filter((line) => line.startsWith("160000 "))
-    .map((line) => lastField(line, "\t"))
-    .sort(compareCodepoints);
-  deepEqual(gitmodulePaths, gitlinkPaths, ".gitmodules and gitlink inventory drifted");
   return { appRows: fullAppE2eRows, gitlinkPaths, registry, rootDir };
 }
 
@@ -224,7 +211,11 @@ function validateFixtures(fixtures: unknown, context: CompatibilityContext): Map
     [...actualPaths].sort(compareCodepoints),
     "fixture paths must be codepoint sorted",
   );
-  deepEqual(actualPaths, expectedGitlinks, "ledger fixtures must exactly partition .gitmodules");
+  deepEqual(
+    actualPaths,
+    expectedGitlinks,
+    "ledger fixtures must exactly partition the fixture manifests",
+  );
 
   const ecosystem = new Set(context.registry.projects.map((project) => project.fixturePath));
   const app = new Set(context.appRows.flatMap((row) => row.fixtures));

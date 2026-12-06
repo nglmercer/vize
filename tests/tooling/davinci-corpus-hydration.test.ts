@@ -29,8 +29,30 @@ function createRepository(directory: string, marker: string): string {
   return git(directory, ["rev-parse", "HEAD"]);
 }
 
-function pinGitlink(root: string, relPath: string, revision: string): void {
-  git(root, ["update-index", "--add", "--cacheinfo", `160000,${revision},${relPath}`]);
+function writeManifests(
+  root: string,
+  pins: ReadonlyArray<{ path: string; repository: string; revision: string }>,
+): void {
+  fs.mkdirSync(path.join(root, "tests/_fixtures"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"),
+    JSON.stringify({
+      projects: pins.map((pin, index) => ({
+        id: `fixture-${index}`,
+        fixturePath: pin.path,
+        repository: pin.repository,
+        revision: pin.revision,
+      })),
+    }),
+  );
+  fs.writeFileSync(
+    path.join(root, "tests/_fixtures/vue-benchmarks-upstream.json"),
+    JSON.stringify({
+      fixturePath: pins[0]?.path,
+      repository: pins[0]?.repository,
+      revision: pins[0]?.revision,
+    }),
+  );
 }
 
 test("corpus hydration preflight catches missing, empty, and wrong fixture gitlinks", () => {
@@ -42,10 +64,16 @@ test("corpus hydration preflight catches missing, empty, and wrong fixture gitli
     const wrongExpectedRevision = createRepository(path.join(root, "expected-wrong"), "expected");
     fs.mkdirSync(path.join(root, "fixtures", "empty"), { recursive: true });
 
-    pinGitlink(root, "fixtures/ok", okRevision);
-    pinGitlink(root, "fixtures/missing", okRevision);
-    pinGitlink(root, "fixtures/empty", okRevision);
-    pinGitlink(root, "fixtures/wrong", wrongExpectedRevision);
+    writeManifests(root, [
+      { path: "fixtures/ok", repository: path.join(root, "fixtures", "ok"), revision: okRevision },
+      { path: "fixtures/missing", repository: "unused", revision: okRevision },
+      { path: "fixtures/empty", repository: "unused", revision: okRevision },
+      {
+        path: "fixtures/wrong",
+        repository: path.join(root, "fixtures", "wrong"),
+        revision: wrongExpectedRevision,
+      },
+    ]);
 
     assert.notEqual(wrongActualRevision, wrongExpectedRevision);
     assert.deepEqual(fixtureHydrationFailures(root, ["fixtures/ok"]), []);
@@ -55,7 +83,7 @@ test("corpus hydration preflight catches missing, empty, and wrong fixture gitli
       "fixtures/missing",
       "fixtures/empty",
       "fixtures/wrong",
-      "fixtures/not-gitlink",
+      "fixtures/not-pinned",
       "../escape",
       "/absolute",
     ]).map((line) => line.replaceAll(/[0-9a-f]{40}/g, "<sha>"));
@@ -65,7 +93,7 @@ test("corpus hydration preflight catches missing, empty, and wrong fixture gitli
       "/absolute: not a safe relative fixture path",
       "fixtures/empty: not hydrated (expected <sha>)",
       "fixtures/missing: not hydrated (expected <sha>)",
-      "fixtures/not-gitlink: not a pinned gitlink",
+      "fixtures/not-pinned: not a pinned fixture",
       "fixtures/wrong: checked out <sha>, expected <sha>",
     ]);
 
@@ -74,27 +102,33 @@ test("corpus hydration preflight catches missing, empty, and wrong fixture gitli
       (error) => {
         assert(error instanceof Error);
         assert.match(error.message, /corpus fixture hydration preflight failed:/);
-        assert.match(error.message, /git submodule update --init --depth 1 -- fixtures\/missing/);
+        assert.match(
+          error.message,
+          /fixture-fetch\.ts fetch --jobs 4 --fixtures fixtures\/missing/,
+        );
         return true;
       },
     );
     assert.throws(
       () =>
         assertHydratedGitlinkFixtures(
-          ["fixtures/missing", "../escape", "/absolute", "fixtures/not-gitlink"],
+          ["fixtures/missing", "../escape", "/absolute", "fixtures/not-pinned"],
           root,
         ),
       (error) => {
         assert(error instanceof Error);
-        assert.match(error.message, /git submodule update --init --depth 1 -- fixtures\/missing/);
-        assert.doesNotMatch(error.message, /git submodule update[^\n]*\.\.\/escape/);
-        assert.doesNotMatch(error.message, /git submodule update[^\n]*\/absolute/);
+        assert.match(
+          error.message,
+          /fixture-fetch\.ts fetch --jobs 4 --fixtures fixtures\/missing/,
+        );
+        assert.doesNotMatch(error.message, /fixture-fetch[^\n]*\.\.\/escape/);
+        assert.doesNotMatch(error.message, /fixture-fetch[^\n]*\/absolute/);
         assert.doesNotMatch(error.message, /git submodule update[^\n]*fixtures\/not-gitlink/);
         return true;
       },
     );
     assert.throws(
-      () => assertHydratedGitlinkFixtures(["fixtures/not-gitlink"], root),
+      () => assertHydratedGitlinkFixtures(["fixtures/not-pinned"], root),
       (error) => {
         assert(error instanceof Error);
         assert.doesNotMatch(error.message, /\nRun:\n/);

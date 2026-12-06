@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -53,28 +54,43 @@ await test("a same-HEAD incomplete fixture is forced back to the complete author
     writeFileSync(join(source, "Original.vue"), bytes);
     writeFileSync(join(source, "Second.vue"), "<template>{{ second }}</template>\n");
     commit(source);
-    initialize(root);
+    mkdirSync(root, { recursive: true });
     const path = "tests/_fixtures/_git/original";
-    git(root, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", source, path);
-    commit(root);
     const fixture = join(root, path);
-    const gitlinks = [{ path, sha: git(source, "rev-parse", "HEAD") }];
+    mkdirSync(join(fixture, ".."), { recursive: true });
+    git(root, "-c", "protocol.file.allow=always", "clone", "--quiet", source, fixture);
+    const revision = git(source, "rev-parse", "HEAD");
+    const gitlinks = [{ path, sha: revision }];
+    mkdirSync(join(root, "tests/_fixtures"), { recursive: true });
+    writeFileSync(
+      join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"),
+      JSON.stringify({
+        projects: [{ id: "original", fixturePath: path, repository: source, revision }],
+      }),
+    );
+    writeFileSync(
+      join(root, "tests/_fixtures/vue-benchmarks-upstream.json"),
+      JSON.stringify({
+        fixturePath: "tests/_fixtures/_git/benchmarks",
+        repository: source,
+        revision,
+      }),
+    );
+    const tool = join(root, "tools/support/compat/fixtures/fixture-fetch.ts");
+    mkdirSync(join(tool, ".."), { recursive: true });
+    copyFileSync(join(process.cwd(), "tools/support/compat/fixtures/fixture-fetch.ts"), tool);
     selected(root, gitlinks);
     rmSync(join(fixture, "Original.vue"));
-    assert.equal(
-      git(fixture, "rev-parse", "HEAD"),
-      gitlinks[0].sha,
-      "HEAD-only inventory cannot prove this missing file",
-    );
+    assert.equal(git(fixture, "rev-parse", "HEAD"), revision);
     const plan = {
-      sha: git(root, "rev-parse", "HEAD"),
-      tree: git(root, "rev-parse", "HEAD^{tree}"),
+      sha: "b".repeat(40),
+      tree: "c".repeat(40),
       gitlinks,
       gitlinksSha256: sha256(JSON.stringify(gitlinks)),
     };
     recoverFixtureCheckout(root, plan);
     assert.equal(readFileSync(join(fixture, "Original.vue"), "utf8"), bytes);
-    assert.equal(git(fixture, "rev-parse", "HEAD"), gitlinks[0].sha);
+    assert.equal(git(fixture, "rev-parse", "HEAD"), revision);
     assert.equal(git(fixture, "diff", "--name-only", "HEAD", "--"), "");
     validateHydration(join(root, artifactRoot), plan);
     const receipt = JSON.parse(readFileSync(join(root, artifactRoot, "hydration.json")));

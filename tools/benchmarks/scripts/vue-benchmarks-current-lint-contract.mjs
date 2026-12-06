@@ -84,10 +84,6 @@ export function verifyUpstream(repoRoot) {
   assert.equal(manifest.revision, REVISION);
   assert.equal(manifest.publishedSnapshot.toolVersions.vize, "0.429.1");
   assert.equal(manifest.publishedSnapshot.toolVersions["@vizejs/native"], "0.429.1");
-  assert.equal(
-    git(repoRoot, ["ls-tree", "HEAD", "--", SUBMODULE]),
-    `160000 commit ${REVISION}\t${SUBMODULE}`,
-  );
   assert.equal(git(upstream, ["rev-parse", "HEAD"]), REVISION);
   assert.equal(git(upstream, ["status", "--porcelain", "--untracked-files=all"]), "");
   const sources = {};
