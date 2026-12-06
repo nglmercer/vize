@@ -123,7 +123,7 @@ test("corpus hydration preflight catches missing, empty, and wrong fixture gitli
         );
         assert.doesNotMatch(error.message, /fixture-fetch[^\n]*\.\.\/escape/);
         assert.doesNotMatch(error.message, /fixture-fetch[^\n]*\/absolute/);
-        assert.doesNotMatch(error.message, /git submodule update[^\n]*fixtures\/not-gitlink/);
+        assert.doesNotMatch(error.message, /git submodule update[^\n]*fixtures\/not-pinned/);
         return true;
       },
     );
