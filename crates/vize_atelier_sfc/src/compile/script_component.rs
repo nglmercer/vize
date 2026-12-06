@@ -11,7 +11,8 @@ use crate::types::{SfcCompileResult, SfcError, SfcScriptBlock};
 
 use super::helpers::{source_type_for_script_lang, trim_trailing_newlines};
 use super::output_module::{
-    append_component_render_export, append_css_modules_assignment, finalize_output_mode,
+    append_component_render_export, append_css_modules_assignment, append_scope_id_assignment,
+    finalize_output_mode,
 };
 use super::prelude::{Outputs, Prelude, Target};
 use super::{bindings, module_trace, stage_capture};
@@ -165,6 +166,9 @@ pub(super) fn compile(
                 } else {
                     RenderFunctionName::ComponentRender
                 };
+                if prelude.styles.has_scoped {
+                    append_scope_id_assignment(&mut code, "_sfc_main", &prelude.styles.scope_id);
+                }
                 append_component_render_export(
                     &mut code,
                     "_sfc_main",
