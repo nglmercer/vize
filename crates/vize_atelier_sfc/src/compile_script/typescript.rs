@@ -7,7 +7,7 @@ use oxc_codegen::{Codegen, CodegenOptions, IndentChar};
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::SourceType;
-use oxc_transformer::{JsxOptions, TransformOptions, Transformer, TypeScriptOptions};
+use oxc_transformer::{JsxOptions, JsxRuntime, TransformOptions, Transformer, TypeScriptOptions};
 use vize_carton::{String, ToCompactString, profile};
 
 use crate::module_map::{Runs, reprint_points};
@@ -30,6 +30,16 @@ pub(crate) fn transform_script_to_js(code: &str, source_type: SourceType) -> Str
 pub(crate) fn transform_script_to_js_traced(code: &str, source_type: SourceType) -> (String, Runs) {
     let (js, runs) = strip_typescript(code, source_type, true);
     (js, runs.unwrap_or_else(|| Runs::identity(code.len())))
+}
+
+/// Transform TSX to JavaScript through JSX's automatic runtime, stripping
+/// TypeScript types in the same pass. `import_source` names the package whose
+/// `jsx-runtime` submodule the caller arranges to resolve.
+pub fn transform_tsx_to_automatic_js(code: &str, import_source: &str) -> String {
+    let mut jsx = JsxOptions::default();
+    jsx.runtime = JsxRuntime::Automatic;
+    jsx.import_source = Some(import_source.into());
+    strip_typescript_with_jsx(code, SourceType::tsx().with_module(true), false, Some(jsx)).0
 }
 
 /// Print `program` as JavaScript indented by two spaces, plus the printed
@@ -64,17 +74,28 @@ pub(super) fn print_javascript(
 /// `trace` is set and the code was re-printed, its provenance in `code`.
 /// `None` provenance means `code` came back unchanged.
 fn strip_typescript(code: &str, source_type: SourceType, trace: bool) -> (String, Option<Runs>) {
+    strip_typescript_with_jsx(code, source_type, trace, None)
+}
+
+fn strip_typescript_with_jsx(
+    code: &str,
+    source_type: SourceType,
+    trace: bool,
+    jsx_override: Option<JsxOptions>,
+) -> (String, Option<Runs>) {
     let allocator = Allocator::default();
     // `lang="tsx"` output keeps its JSX for the bundler's JSX plugin.
     let parse_result = profile!(
         "atelier.script.ts.parse",
         crate::script::parse_script_block(&allocator, code, source_type)
     );
-    let jsx = if parse_result.program.source_type.is_jsx() {
-        JsxOptions::disable()
-    } else {
-        JsxOptions::default()
-    };
+    let jsx = jsx_override.unwrap_or_else(|| {
+        if parse_result.program.source_type.is_jsx() {
+            JsxOptions::disable()
+        } else {
+            JsxOptions::default()
+        }
+    });
 
     if !parse_result.diagnostics.is_empty() {
         // If parsing fails, return original code
