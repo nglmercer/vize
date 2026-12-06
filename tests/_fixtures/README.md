@@ -20,8 +20,9 @@ rather than discarding or overwriting local files, so save or remove that work b
 Symlinked fixture paths and symlinked ancestors are refused before any write. Use `list` or `status` to inspect the manifest selection before fetching. Lanes that exercise upstream test applications pass `--recursive`, which hydrates any submodules inside the pinned upstream checkout; those nested pins are still fixed by the pinned top-level revision.
 Manifest/direct hydration is the canonical path for automation, canonical Davinci evidence, and local
 fixture setup. The parent repository no longer carries fixture gitlinks or fixture entries in `.gitmodules`;
-hydrated fixture checkouts are ignored independent Git worktrees. The small `.gitmodules` file
-remains only for the separate `upstream/` reference checkouts used by compiler development. The canonical object cache stores bare fixture object
+hydrated fixture checkouts are ignored independent Git worktrees. No `.gitmodules`
+file remains; the separate `upstream/` reference checkouts are optional manual clones and are not
+required to build or consume the Rust crates. The canonical object cache stores bare fixture object
 repositories under `.cache/canonical-fixture-objects` and is keyed by the same manifest pins.
 Submodules may still exist *inside* a pinned upstream checkout when that upstream project declares them;
 `--recursive` hydrates only those nested upstream inputs.

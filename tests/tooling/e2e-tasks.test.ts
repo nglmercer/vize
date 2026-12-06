@@ -1,6 +1,5 @@
 import { packageScripts } from "./support/package-task-source.ts";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -191,21 +190,22 @@ test("fast app readiness aliases use bounded pinned fixtures", () => {
   assert.match(nuxtUiHmr, /waitForNuxtUiWatcherSettle/);
   assert.match(nuxtUiHmr, /watcher debounce window[\s\S]*?warm-up restore[\s\S]*?coalesce/s);
 
+  const fixtureRegistry = JSON.parse(
+    readRepoFile("tests", "_fixtures", "vue-ecosystem-fixtures.json"),
+  ) as { projects: Array<{ fixturePath: string; revision: string }> };
   for (const fixture of ["elk", "misskey", "npmx.dev", "nuxt-ui", "reka-ui"]) {
     const snapshotName = fixture === "npmx.dev" ? "npmx" : fixture;
     assertExists("tests", "snapshots", "check", `${snapshotName}.ts`);
     assertExists("tests", "snapshots", "check", "__snapshots__", `${fixture}-check.snap`);
     assertExists("tests", "snapshots", "lint", `${snapshotName}.ts`);
     assertExists("tests", "snapshots", "lint", "__snapshots__", `${fixture}-lint.snap`);
-    const gitlink = execFileSync(
-      "git",
-      ["ls-files", "--stage", `tests/_fixtures/_git/${fixture}`],
-      { cwd: root, encoding: "utf8" },
+    const pinned = fixtureRegistry.projects.find(
+      (project) => project.fixturePath === `tests/_fixtures/_git/${fixture}`,
     );
     assert.match(
-      gitlink,
-      new RegExp(`^160000 [0-9a-f]{40} 0\\ttests/_fixtures/_git/${fixture}\\n$`),
-      `${fixture} must remain pinned to an exact gitlink commit`,
+      pinned?.revision ?? "",
+      /^[0-9a-f]{40}$/,
+      `${fixture} must remain pinned to an exact manifest revision`,
     );
   }
 });

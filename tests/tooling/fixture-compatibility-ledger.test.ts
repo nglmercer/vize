@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -19,40 +18,25 @@ import { capabilityCounts as counts } from "./support/fixture-compatibility-coun
 const context = createCompatibilityContext();
 const ledger = readCompatibilityLedger();
 
-test("source profiling submodules stay outside the strict fixture inventory", (t) => {
+test("manifest pins define the strict fixture inventory independently of legacy submodule metadata", (t) => {
   const root = mkdtempSync(path.join(tmpdir(), "vize-fixture-inventory-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
   const fixture = "tests/_fixtures/_git/control";
-  const upstream = "upstream/tsrs";
-  const revision = "1111111111111111111111111111111111111111";
-  git("init", "--quiet");
+  const benchmarkFixture = "tests/_fixtures/_git/benchmark-control";
   mkdirSync(path.join(root, "tests/_fixtures"), { recursive: true });
   writeFileSync(
     path.join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"),
-    JSON.stringify({ projects: [] }),
+    JSON.stringify({
+      projects: [{ id: "control", fixturePath: fixture }],
+    }),
   );
   writeFileSync(
-    path.join(root, ".gitmodules"),
-    `[submodule "fixture"]\npath = ${fixture}\n[submodule "profiling"]\npath = ${upstream}\n`,
+    path.join(root, "tests/_fixtures/vue-benchmarks-upstream.json"),
+    JSON.stringify({ fixturePath: benchmarkFixture }),
   );
-  for (const gitlink of [fixture, upstream]) {
-    git("update-index", "--add", "--cacheinfo", "160000", revision, gitlink);
-  }
-  assert.deepEqual(createCompatibilityContext(root).gitlinkPaths, [fixture]);
+  writeFileSync(path.join(root, ".gitmodules"), '[submodule "profiling"]\npath = upstream/tsrs\n');
 
-  git("update-index", "--force-remove", fixture);
-  assert.throws(() => createCompatibilityContext(root), /gitlink inventory drifted/);
-  git("update-index", "--add", "--cacheinfo", "160000", revision, fixture);
-  git(
-    "update-index",
-    "--add",
-    "--cacheinfo",
-    "160000",
-    revision,
-    "tests/_fixtures/_git/unregistered",
-  );
-  assert.throws(() => createCompatibilityContext(root), /gitlink inventory drifted/);
+  assert.deepEqual(createCompatibilityContext(root).gitlinkPaths, [benchmarkFixture, fixture]);
 });
 
 test("compatibility ledger joins every fixture inventory exactly once", () => {

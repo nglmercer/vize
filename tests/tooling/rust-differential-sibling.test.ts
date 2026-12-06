@@ -74,12 +74,12 @@ const hydrationArgs = ["submodule", "update", "--init", "--depth", "1", "--", fi
 const directHydrationCommand =
   "node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 1 --fixtures element-plus";
 const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
-const fixturePin = execFileSync(realGit, ["ls-tree", "HEAD", fixturePath], {
-  cwd: root,
-  encoding: "utf8",
-})
-  .trim()
-  .split(/\s+/)[2];
+const fixturePin = (
+  JSON.parse(readFileSync(join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8")) as {
+    projects: Array<{ fixturePath: string; revision: string }>;
+  }
+).projects.find((project) => project.fixturePath === fixturePath)?.revision;
+assert.match(fixturePin ?? "", /^[0-9a-f]{40}$/);
 const commands = (steps: Step[]) => steps.map((step) => step.run ?? "").join("\n");
 const disk = (steps: Step[]) =>
   steps.find((step) => step.uses === "./.github/actions/setup-rust-sticky-cache")?.with?.key;
