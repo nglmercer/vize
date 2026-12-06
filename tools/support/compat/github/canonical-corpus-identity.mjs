@@ -31,24 +31,6 @@ export const sha256 = (value) => createHash("sha256").update(value).digest("hex"
 const git = (cwd, ...args) =>
   execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
-export function parseGitlinks(output) {
-  const rows = output
-    .split("\0")
-    .filter(Boolean)
-    .map((row) => {
-      const match = /^160000 commit ([0-9a-f]{40})\t(tests\/_fixtures\/_git\/[^\0\r\n]+)$/.exec(
-        row,
-      );
-      assert(match && !/^0+$/.test(match[1]), "Invalid canonical gitlink");
-      assert(!match[2].split("/").some((part) => ["", ".", ".."].includes(part)), "Unsafe gitlink");
-      return { path: match[2], sha: match[1] };
-    });
-  rows.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
-  assert(rows.length > 0, "Committed canonical gitlinks are empty");
-  assert.equal(new Set(rows.map((row) => row.path)).size, rows.length, "Duplicate gitlink");
-  return rows;
-}
-
 export function manifestGitlinks(cwd) {
   const rows = readPinnedFixtures(cwd)
     .filter((fixture) => fixture.fixturePath.startsWith(`${corpusRoot}/`))
@@ -68,7 +50,7 @@ export function checkoutIdentity(cwd, env = process.env) {
     "Foreign canonical repository",
   );
   // HEAD/tree custody also requires the tracked source bytes being executed.
-  // Fixture gitlinks/worktrees have their separate complete inventory checks.
+  // Fixture manifests and direct worktrees have separate complete inventory checks.
   execFileSync("git", ["diff", "--quiet", "--ignore-submodules=all", "HEAD", "--"], { cwd });
   const runId = Number(env.GITHUB_RUN_ID);
   const attempt = Number(env.GITHUB_RUN_ATTEMPT);
@@ -279,7 +261,7 @@ export function captureCorpus(cwd, env = process.env, recapture) {
     assert.equal(
       commandOutput(head, "utf8").trim(),
       row.sha,
-      `Canonical submodule drift: ${row.path}`,
+      `Canonical fixture drift: ${row.path}`,
     );
     assertFixtureCheckout(join(cwd, row.path), checkout);
   }

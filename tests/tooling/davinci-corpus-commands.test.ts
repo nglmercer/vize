@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -14,6 +14,42 @@ import {
 import { normalizeMachinePaths } from "../../tools/support/compat/davinci/lib/corpus-paths.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function writeMinimalFixtureManifests(root: string): void {
+  const fixtureRoot = path.join(root, "tests", "_fixtures");
+  const benchmark = path.join(fixtureRoot, "_git", "benchmark");
+  mkdirSync(benchmark, { recursive: true });
+  const git = (args: string[]) => {
+    const result = spawnSync("git", args, { cwd: benchmark, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git(["init", "--quiet"]);
+  writeFileSync(path.join(benchmark, "source"), "benchmark\n");
+  git(["add", "source"]);
+  git([
+    "-c",
+    "user.name=Fixture control",
+    "-c",
+    "user.email=fixture@example.invalid",
+    "commit",
+    "--quiet",
+    "-m",
+    "benchmark",
+  ]);
+  writeFileSync(
+    path.join(fixtureRoot, "vue-ecosystem-fixtures.json"),
+    JSON.stringify({ projects: [] }),
+  );
+  writeFileSync(
+    path.join(fixtureRoot, "vue-benchmarks-upstream.json"),
+    JSON.stringify({
+      fixturePath: "tests/_fixtures/_git/benchmark",
+      repository: "https://example.invalid/benchmark",
+      revision: git(["rev-parse", "HEAD"]),
+    }),
+  );
+}
 
 test("corpus baseline and diff commands expose their stable Node interface", () => {
   for (const command of ["corpus-baseline.ts", "corpus-diff.ts"]) {
@@ -42,6 +78,7 @@ test("corpus commands reject unknown arguments before doing corpus work", () => 
 test("fixture state reports and removes materialized dependency trees", (context) => {
   const root = mkdtempSync(path.join(tmpdir(), "vize-corpus-state-"));
   context.after(() => rmSync(root, { recursive: true, force: true }));
+  writeMinimalFixtureManifests(root);
   const fixtureRoot = path.join(root, "tests", "_fixtures", "_git");
   const first = path.join(fixtureRoot, "first", "node_modules");
   const second = path.join(fixtureRoot, "nested", "second", "node_modules");

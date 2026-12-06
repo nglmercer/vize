@@ -70,9 +70,15 @@ const runnerClosure = [runnerPath, "tools/support/ci/job-packing.ts"];
 const hydratedLanes = ["program", "sfc-project", "navigation"];
 const recipe = workflow(`${recipePath}/action.yml`);
 const fixturePath = "tests/_fixtures/_git/element-plus";
-const hydrationArgs = ["submodule", "update", "--init", "--depth", "1", "--", fixturePath];
-const directHydrationCommand =
-  "node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 1 --fixtures element-plus";
+const hydrationArgs = [
+  "tools/support/compat/fixtures/fixture-fetch.ts",
+  "fetch",
+  "--jobs",
+  "1",
+  "--fixtures",
+  "element-plus",
+];
+const directHydrationCommand = `node ${hydrationArgs.join(" ")}`;
 const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
 const fixturePin = (
   JSON.parse(readFileSync(join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8")) as {
@@ -141,7 +147,6 @@ function selectedSteps(lane: string): Step[] {
   return job.steps
     .filter(
       (step) =>
-        step.run?.startsWith("git submodule ") ||
         step.run?.startsWith("node tools/support/compat/fixtures/fixture-fetch.ts ") ||
         step.name === "Materialize affected Rust plan" ||
         step.run?.includes(runnerPath) ||
@@ -165,23 +170,34 @@ function fixture(lane: string) {
   git("config", "user.email", "ci@example.invalid");
   writeFileSync(join(cwd, "source"), "source\n");
   git("add", "source");
-  git("update-index", "--add", "--cacheinfo", `160000,${fixturePin},${fixturePath}`);
   git("commit", "-qm", "fixture");
   const bin = join(cwd, "bin");
   const log = join(cwd, "commands.jsonl");
-  const gitLog = join(cwd, "git-commands.jsonl");
+  const hydrationLog = join(cwd, "hydration-commands.jsonl");
   mkdirSync(bin);
   writeFileSync(log, "");
-  writeFileSync(gitLog, "");
+  writeFileSync(hydrationLog, "");
   for (const file of runnerClosure) {
     mkdirSync(dirname(join(cwd, file)), { recursive: true });
     copyFileSync(join(root, file), join(cwd, file));
   }
   writeFileSync(
-    join(bin, "git"),
-    readToolingProgram("commands/rust-differential-sibling/git.sh", {
-      HYDRATION_ARGS: JSON.stringify(hydrationArgs),
-    }),
+    join(bin, "node"),
+    `#!/bin/sh
+if [ "$1" = "tools/support/compat/fixtures/fixture-fetch.ts" ]; then
+  if [ "$*" != "${hydrationArgs.join(" ")}" ]; then
+    exit 95
+  fi
+  printf '%s\n' '${JSON.stringify(hydrationArgs)}' >> "$GIT_LOG"
+  if [ "$FAIL" = "fixture-hydration" ]; then
+    exit 42
+  fi
+  mkdir -p "${fixturePath}"
+  printf %s "$FIXTURE_PIN" > "${fixturePath}/fixture-pin"
+  exit 0
+fi
+exec "$REAL_NODE" "$@"
+`,
     { mode: 0o755 },
   );
   writeFileSync(
@@ -199,7 +215,8 @@ function fixture(lane: string) {
       NODE: process.execPath,
       LOG: log,
       REAL_GIT: realGit,
-      GIT_LOG: gitLog,
+      GIT_LOG: hydrationLog,
+      REAL_NODE: process.execPath,
       FIXTURE_PIN: fixturePin,
       GITHUB_WORKSPACE: cwd,
       RUNNER_TEMP: cwd,
@@ -217,10 +234,8 @@ function fixture(lane: string) {
     let result: SpawnSyncReturns<string> | undefined;
     for (const step of selectedSteps(lane)) {
       let run = step.run ?? "";
-      if (run.startsWith("node tools/support/compat/fixtures/fixture-fetch.ts ")) {
+      if (run.startsWith("node tools/support/compat/fixtures/fixture-fetch.ts "))
         assert.equal(run, directHydrationCommand);
-        run = `git ${hydrationArgs.join(" ")}`;
-      }
       const stepEnv: NodeJS.ProcessEnv = {
         ...env,
         GITHUB_ACTION_PATH: action,
@@ -270,7 +285,7 @@ function fixture(lane: string) {
     cwd,
     execute,
     calls: () => records<CommandRecord>(log),
-    gitCalls: () => records<string[]>(gitLog),
+    hydrationCalls: () => records<string[]>(hydrationLog),
     cleanup: () => rmSync(cwd, { recursive: true, force: true }),
   };
 }
@@ -295,7 +310,7 @@ await test("selected sibling lanes keep pinned hydration, oracle environments an
       if (failure !== "fixture-hydration")
         assert.ok(calls.length > 0, `${lane} executes its product checks`);
       assert.deepEqual(
-        f.gitCalls(),
+        f.hydrationCalls(),
         ["program", "navigation"].includes(lane) ? [hydrationArgs] : [],
       );
       assert(

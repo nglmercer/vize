@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
   captureCorpus,
@@ -16,6 +25,7 @@ import {
 import { validateObserverLog } from "../../tools/support/compat/github/canonical-corpus-observer.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const sourceRoot = fileURLToPath(new URL("../../", import.meta.url));
 const historicalFiles = 42998;
 const historicalGitlinks = 147;
 await test("tracked parent drift refuses unchanged HEAD while restored source and committed growth pass", () => {
@@ -163,22 +173,52 @@ await test("tracked parent drift refuses unchanged HEAD while restored source an
   }
 });
 
-await test("fixture object cache is committed-gitlink keyed and read-only for PR/queue sources", () => {
+await test("fixture object cache is manifest-pin keyed and read-only for PR/queue sources", () => {
   const temporary = mkdtempSync(join(tmpdir(), "canonical-plan-"));
-  const sha = git("rev-parse", "HEAD");
-  const env = {
-    GITHUB_SHA: sha,
-    GITHUB_REPOSITORY: "ubugeeei-prod/vize",
-    GITHUB_REPOSITORY_ID: "99",
-    GITHUB_RUN_ID: "12",
-    GITHUB_RUN_ATTEMPT: "1",
-    GITHUB_EVENT_PATH: join(temporary, "event.json"),
-    RUNNER_OS: "Linux",
-    RUNNER_ARCH: "X64",
-    RUNNER_ENVIRONMENT: "self-hosted",
-  };
-  const repository = { id: 99, full_name: env.GITHUB_REPOSITORY, default_branch: "main" };
+  const root = join(temporary, "root");
+  const run = (cwd, ...args) =>
+    execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
+    }).trim();
   try {
+    mkdirSync(join(root, "tests/_fixtures"), { recursive: true });
+    for (const file of [
+      "tests/_fixtures/vue-ecosystem-fixtures.json",
+      "tests/_fixtures/vue-benchmarks-upstream.json",
+      "Cargo.lock",
+      "rust-toolchain.toml",
+    ]) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      copyFileSync(join(sourceRoot, file), join(root, file));
+    }
+    run(root, "init", "--quiet");
+    run(root, "add", ".");
+    run(
+      root,
+      "-c",
+      "user.name=Source custody control",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "clean canonical source",
+    );
+    const sha = run(root, "rev-parse", "HEAD");
+    const env = {
+      GITHUB_SHA: sha,
+      GITHUB_REPOSITORY: "ubugeeei-prod/vize",
+      GITHUB_REPOSITORY_ID: "99",
+      GITHUB_RUN_ID: "12",
+      GITHUB_RUN_ATTEMPT: "1",
+      GITHUB_EVENT_PATH: join(temporary, "event.json"),
+      RUNNER_OS: "Linux",
+      RUNNER_ARCH: "X64",
+      RUNNER_ENVIRONMENT: "self-hosted",
+    };
+    const repository = { id: 99, full_name: env.GITHUB_REPOSITORY, default_branch: "main" };
     const cases = [
       [
         "pull_request",
@@ -200,23 +240,21 @@ await test("fixture object cache is committed-gitlink keyed and read-only for PR
     for (const [event, ref, payload, trusted] of cases) {
       writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify(payload));
       const context = { ...env, GITHUB_EVENT_NAME: event, GITHUB_REF: ref };
-      const plan = corpusPlan(process.cwd(), context);
+      const plan = corpusPlan(root, context);
       assert.equal(plan.cacheTrusted, trusted);
       assert.equal(plan.providerSha, event === "pull_request" ? "e".repeat(40) : sha);
       assert.equal(plan.providerRepositoryId, event === "pull_request" ? 199 : 99);
-      assert.deepEqual(plan.gitlinks, manifestGitlinks(process.cwd()));
-      assert.equal(plan.tree, git("rev-parse", "HEAD^{tree}"));
+      assert.deepEqual(plan.gitlinks, manifestGitlinks(root));
+      assert.equal(plan.tree, run(root, "rev-parse", "HEAD^{tree}"));
       keys.add(plan.cacheKey);
       assert.equal(plan.cacheKey, `${plan.cacheRestoreKey}${plan.gitlinksSha256}`);
       assert(plan.cacheRestoreKey.endsWith(`-${plan.repository}-${plan.modulesSha256}-`));
       assert.throws(
-        () => corpusPlan(process.cwd(), { ...context, GITHUB_SHA: "b".repeat(40) }),
+        () => corpusPlan(root, { ...context, GITHUB_SHA: "b".repeat(40) }),
         /differs from candidate/,
       );
-      assert.throws(() => corpusPlan(process.cwd(), { ...context, GITHUB_RUN_ATTEMPT: "0" }));
-      assert.throws(() =>
-        corpusPlan(process.cwd(), { ...context, GITHUB_REPOSITORY: "other/repo" }),
-      );
+      assert.throws(() => corpusPlan(root, { ...context, GITHUB_RUN_ATTEMPT: "0" }));
+      assert.throws(() => corpusPlan(root, { ...context, GITHUB_REPOSITORY: "other/repo" }));
     }
     assert.equal(keys.size, 1, "Object identity is independent of candidate/run cache outcomes");
     for (const head of [
@@ -226,7 +264,7 @@ await test("fixture object cache is committed-gitlink keyed and read-only for PR
     ]) {
       writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({ repository, pull_request: { head } }));
       assert.throws(() =>
-        corpusPlan(process.cwd(), {
+        corpusPlan(root, {
           ...env,
           GITHUB_EVENT_NAME: "pull_request",
           GITHUB_REF: "refs/pull/99/merge",

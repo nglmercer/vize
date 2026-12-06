@@ -27,6 +27,11 @@ repositories under `.cache/canonical-fixture-objects` and is keyed by the same m
 Submodules may still exist *inside* a pinned upstream checkout when that upstream project declares them;
 `--recursive` hydrates only those nested upstream inputs.
 
+Canonical Davinci v1 artifacts deliberately keep the legacy filenames `selected-gitlinks.txt` and
+`submodule-status.txt` and identity keys such as `gitlinksSha256` for archived-evidence compatibility.
+Those names are frozen schema spellings only: their contents are manifest pins and direct-checkout HEAD
+evidence, not parent-repository submodule state.
+
 If an upstream revision publishes no license, record `NONE` with no license files instead of
 guessing a license. The entry remains an external, read-only pinned checkout and does not grant permission
 to copy or redistribute its source as part of Vize.

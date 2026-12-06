@@ -8,7 +8,7 @@ import { repoRoot } from "./paths.ts";
 const FIXTURE_ROOT = "tests/_fixtures/_git";
 const MAX_FIXTURE_DEPTH = 3;
 
-interface DriftedSubmodule {
+interface DriftedFixtureCheckout {
   path: string;
   reason: string;
 }
@@ -22,7 +22,7 @@ export function cleanFixtures(root: string = repoRoot): number {
 }
 
 export function assertFixturesPristine(allowMaterialized: boolean, root: string = repoRoot): void {
-  const drifted = driftedSubmodules(root);
+  const drifted = driftedFixtureCheckouts(root);
   const materialized = allowMaterialized ? [] : materializedNodeModules(root);
   if (drifted.length === 0 && materialized.length === 0) return;
 
@@ -63,8 +63,8 @@ export function materializedNodeModules(root: string = repoRoot): string[] {
   return found.sort();
 }
 
-function driftedSubmodules(root: string): DriftedSubmodule[] {
-  const drifted: DriftedSubmodule[] = [];
+function driftedFixtureCheckouts(root: string): DriftedFixtureCheckout[] {
+  const drifted: DriftedFixtureCheckout[] = [];
   for (const fixture of readPinnedFixtures(root)) {
     if (!fixture.fixturePath.startsWith(`${FIXTURE_ROOT}/`)) continue;
     const directory = path.join(root, fixture.fixturePath);

@@ -220,7 +220,7 @@ export function validateObserverArtifact(observer, directory, cwd = process.cwd(
   assert.equal(
     sha256(readFileSync(join(directory, "submodule-status.txt"))),
     receipt.statusSha256,
-    "Submodule status evidence was replaced",
+    "Fixture status evidence was replaced",
   );
   assert.deepEqual(
     readFileSync(join(directory, "selected-gitlinks.txt"), "utf8").trim().split("\n"),
@@ -230,7 +230,7 @@ export function validateObserverArtifact(observer, directory, cwd = process.cwd(
   const status = readFileSync(join(directory, "submodule-status.txt"), "utf8")
     .trimEnd()
     .split("\n");
-  assert.equal(status.length, identity.gitlinks.length, "Submodule status evidence is incomplete");
+  assert.equal(status.length, identity.gitlinks.length, "Fixture status evidence is incomplete");
   for (const [index, line] of status.entries()) {
     const prefix = ` ${identity.gitlinks[index].sha} ${identity.gitlinks[index].path}`;
     assert(

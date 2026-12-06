@@ -11,6 +11,7 @@ interface FixtureProject {
   id: string;
   fixturePath: string;
   repository: string;
+  revision: string;
   license: { spdx: string; files: string[] };
 }
 

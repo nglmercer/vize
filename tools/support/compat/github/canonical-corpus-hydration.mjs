@@ -4,6 +4,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { artifactRoot, sha256 } from "./canonical-corpus-identity.mjs";
 
+// The v1 canonical artifact schema intentionally freezes the historical filenames
+// `selected-gitlinks.txt` and `submodule-status.txt` plus the identity keys
+// `gitlinks`, `gitlinksSha256`, and `modulesSha256`. Their current contents are
+// manifest pins and direct-checkout HEAD evidence; renaming them would break
+// archived observer evidence without changing the trust boundary.
 export function forcedCheckoutArgs(gitlinks) {
   return [
     "tools/support/compat/fixtures/fixture-fetch.ts",
