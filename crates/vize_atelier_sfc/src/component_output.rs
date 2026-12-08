@@ -59,8 +59,8 @@ pub fn assemble_sfc_component_output(
 }
 
 /// [`assemble_sfc_component_output`] for a caller that already derived `shape`
-/// from exactly the same bytes, for example through [`finalize_module_output`]
-/// or [`finalize_module_output_with_map`].
+/// from exactly the same bytes, for example through [`crate::module_shape::finalize_module_output`]
+/// or [`crate::module_shape::finalize_module_output_with_map`].
 pub fn assemble_sfc_component_output_with_shape(
     code: &str,
     shape: &SfcModuleShape,
