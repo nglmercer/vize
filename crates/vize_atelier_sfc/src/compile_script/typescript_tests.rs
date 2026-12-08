@@ -16,3 +16,31 @@ const view = (label) => /* @__PURE__ */ _jsxs("section", {
 "#
     );
 }
+
+#[test]
+fn test_transform_tsx_to_automatic_js_lowers_namespaced_element_names() {
+    let result = transform_tsx_to_automatic_js("const view = <svg:path />;", "@example/plugin-ui");
+    assert_eq!(
+        result.as_str(),
+        r#"import { jsx as _jsx } from "@example/plugin-ui/jsx-runtime";
+const view = /* @__PURE__ */ _jsx("svg:path", {});
+"#
+    );
+}
+
+#[test]
+fn test_transform_tsx_to_automatic_js_imports_create_element_for_key_after_spread() {
+    let result = transform_tsx_to_automatic_js(
+        "const view = <section {...props} key=\"x\" />;",
+        "@example/plugin-ui",
+    );
+    assert_eq!(
+        result.as_str(),
+        r#"import { createElement as _createElement } from "@example/plugin-ui";
+const view = /* @__PURE__ */ _createElement("section", {
+  ...props,
+  key: "x"
+});
+"#
+    );
+}
