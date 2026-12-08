@@ -6,10 +6,10 @@
 //! do not use a JavaScript bundler need the same output contract, so this
 //! module exposes it as one parse-compile-assemble pipeline.
 
-use crate::module_shape::{
+use crate::component_output::{
     SfcComponentAssemblyError, assemble_sfc_component_output_with_shape,
-    finalize_module_output_with_map,
 };
+use crate::module_shape::finalize_module_output_with_map;
 use crate::types::{BindingMetadata, SfcCompileOptions, SfcDescriptor, SfcError, SfcMacroArtifact};
 use crate::{compile_sfc, generate_bundler_scope_id};
 use vize_carton::{String, ToCompactString};
