@@ -46,11 +46,6 @@ const active = ref(false)
         "hoisted static vnode is missing the scope id attribute:\n{}",
         hoisted_line
     );
-    assert!(
-        result.code.contains("__scopeId: \"data-v-abc123\""),
-        "script-setup component is missing runtime scoped-style metadata:\n{}",
-        result.code
-    );
 }
 
 #[test]
@@ -77,7 +72,7 @@ div {
     let result = compile_sfc(&descriptor, opts).expect("compile");
 
     assert!(
-        !result.code.contains("\"data-v-abc123\": \"\""),
+        !result.code.contains("data-v-abc123"),
         "runtime-created VNodes should not receive baked scoped attrs:\n{}",
         result.code
     );

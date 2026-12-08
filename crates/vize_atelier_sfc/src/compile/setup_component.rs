@@ -420,11 +420,7 @@ pub(super) fn emit(
             &descriptor.css_vars,
             &compiled_styles.css_modules,
             &setup_css_module_names,
-            if prelude.styles.has_scoped {
-                scope_id
-            } else {
-                ""
-            },
+            scope_id,
             scope_id,
             prelude.filename.ends_with(".art.vue"),
             options.template.is_prod,

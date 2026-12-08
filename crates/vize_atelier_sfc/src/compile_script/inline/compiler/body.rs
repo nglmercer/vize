@@ -316,7 +316,6 @@ pub(super) fn compile_script_setup_inline_body(
         &template,
         vapor_render_alias.as_deref(),
         css_modules,
-        scope_id,
         erasure.as_mut(),
     );
 

@@ -25,7 +25,6 @@ pub(super) fn emit_component_definition(
     template: &TemplateParts<'_>,
     vapor_render_alias: Option<&str>,
     css_modules: &[CssModuleMapping],
-    scope_id: &str,
     erasure: Option<&mut Erasure>,
 ) -> ComponentState {
     // Start export default
@@ -98,11 +97,6 @@ pub(super) fn emit_component_definition(
         output.push_str("export default {\n");
     }
     crate::compile_script::component_name::push_component_name_option(output, component_name);
-    if !scope_id.is_empty() {
-        output.push_str("  __scopeId: \"data-v-");
-        output.push_str(scope_id);
-        output.push_str("\",\n");
-    }
     if !css_modules.is_empty() {
         output.push_str("  __cssModules: ");
         output.push_str(&css_modules_object_literal(css_modules, "  "));

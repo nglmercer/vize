@@ -36,9 +36,11 @@ pub(crate) fn transform_script_to_js_traced(code: &str, source_type: SourceType)
 /// TypeScript types in the same pass. `import_source` names the package whose
 /// `jsx-runtime` submodule the caller arranges to resolve.
 pub fn transform_tsx_to_automatic_js(code: &str, import_source: &str) -> String {
-    let mut jsx = JsxOptions::default();
-    jsx.runtime = JsxRuntime::Automatic;
-    jsx.import_source = Some(import_source.into());
+    let jsx = JsxOptions {
+        runtime: JsxRuntime::Automatic,
+        import_source: Some(import_source.into()),
+        ..JsxOptions::default()
+    };
     strip_typescript_with_jsx(code, SourceType::tsx().with_module(true), false, Some(jsx)).0
 }
 

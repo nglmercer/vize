@@ -25,6 +25,9 @@ imports remain compatible.
 
 - `parse_sfc`
 - `compile_sfc`
+- `compile_sfc_for_embedding` for bundlerless Rust hosts that execute the emitted module directly
+- `transform_typescript_to_js`, `transform_tsx_to_automatic_js`, and `is_plain_javascript`
+- `assemble_sfc_component_output` for hosts that assemble compiler output themselves
 - `compile_css`
 - `parse_css_ast`
 - `print_css_ast`

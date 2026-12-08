@@ -206,16 +206,6 @@ pub(crate) fn append_css_modules_assignment(
     code.push('\n');
 }
 
-pub(crate) fn append_scope_id_assignment(code: &mut String, target: &str, scope_id: &str) {
-    if scope_id.is_empty() {
-        return;
-    }
-    code.push_str(target);
-    code.push_str(".__scopeId = \"data-v-");
-    code.push_str(scope_id);
-    code.push_str("\"\n");
-}
-
 pub(crate) fn append_component_render_export(
     code: &mut String,
     target: &str,
