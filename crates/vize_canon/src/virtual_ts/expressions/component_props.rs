@@ -148,6 +148,10 @@ impl<'a> ComponentPropSource<'a> {
         self.inference_only
     }
 
+    pub(super) const fn is_inert(self) -> bool {
+        self.inert
+    }
+
     /// A merged `class`/`style` entry repeats each dynamic value that its own
     /// per-prop assignment already checks; that assignment owns diagnostics.
     pub(super) fn record_merged_prop_echo(
@@ -439,12 +443,11 @@ fn generate_component_prop_checks_inner<const LEGACY_SCALARS: bool>(
         super::generic_props_call::generate_generic_props_call(
             ts,
             mappings,
-            usage,
-            idx,
+            (usage, idx, component_ref),
             template_binding_access,
             source_context,
             indent,
-            ctx.typed_fallthrough_values,
+            (ctx.typed_fallthrough_values, ctx.relaxed_required),
             ctx.hoist_shared_preamble,
         );
     }

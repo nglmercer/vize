@@ -106,7 +106,7 @@ const count = ref('wrong')
     assert_eq!(
         generated_origin(
             model,
-            "\"modelValue\": (<__V,>(__v: __V) => __v)(count)",
+            "\"modelValue\": (undefined as unknown as __vize_binding_read)(count)",
             key.len(),
             0
         ),
@@ -125,7 +125,7 @@ const title = 1
     assert_eq!(
         generated_origin(
             named,
-            "\"title\": (<__V,>(__v: __V) => __v)(title)",
+            "\"title\": (undefined as unknown as __vize_binding_read)(title)",
             "\"title\"".len(),
             0
         ),
@@ -133,7 +133,7 @@ const title = 1
     );
     assert_quoted_diagnostic_origin(
         named,
-        "\"count\": (<__V,>(__v: __V) => __v)(title)",
+        "\"count\": (undefined as unknown as __vize_binding_read)(title)",
         0,
         "count",
     );

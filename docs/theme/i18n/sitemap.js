@@ -24,6 +24,8 @@
   // Dated posts are reachable from the blog index; keeping them out of the
   // "More" fallback stops the sidebar from growing with every post.
   sitemap.hiddenPathPatterns = [
+    // Detailed directory measurements are linked from Performance.
+    /^\/architecture\/linux-directory-layouts$/,
     /^\/blog\/notes\/\d{4}-\d{2}-\d{2}-/,
     /^\/blog\/releases\/\d{4}-\d{2}-\d{2}-/,
     /^\/reference\/(?:ui|composables)(?:\/|$)/,
@@ -59,6 +61,7 @@
     ...operationalDiagnosticPaths,
     "/guide/init",
     "/guide/vite-plus",
+    "/guide/turborepo",
     "/guide/migration",
     "/guide/tool-integrations",
     "/guide/lint-execution",
@@ -84,6 +87,7 @@
     "/guide/musea-hosting",
     "/guide/doctor",
     "/guide/standalone-cli-performance",
+    "/guide/standalone-cli-directory-performance",
   ]);
   const englishOnly = new Set(["/guide/musea-testing"]);
   const section = (key, paths) => {
@@ -164,6 +168,7 @@
       "/guide/init",
       "/guide/vite-plus",
       "/guide/workflows",
+      "/guide/turborepo",
       "/guide/migration",
       "/guide/tool-integrations",
       "/guide/troubleshooting",
@@ -234,6 +239,7 @@
     section("tools", [
       "/guide/cli",
       "/guide/standalone-cli-performance",
+      "/guide/standalone-cli-directory-performance",
       "/guide/doctor",
       "/guide/testing",
     ]),

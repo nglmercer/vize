@@ -23958,6 +23958,48 @@
       }
     },
     {
+      "id": "linter/no-unsafe-enum-assignment-form-12994",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "no-unsafe-enum-assignment-form-12994",
+        "files": [
+          {
+            "path": "Form.vue.txt",
+            "role": "original-reported-form-enum-flow-source",
+            "sha256": "9ecdc4c345fda3b7af9bbb161c2e6b847068cfe4c3a685728df38c6bdb61807e"
+          },
+          {
+            "path": "chips.ts.txt",
+            "role": "original-reported-enum-and-call-signatures",
+            "sha256": "657ded22cfa379c614a5879427a464c128e7afeb99cde48ac4490274fa12012a"
+          },
+          {
+            "path": "tsconfig.json.txt",
+            "role": "original-reported-project-config",
+            "sha256": "e2b1c0a52266fb61f08bb61f16686eadefedebba0ebd57dc8e1b640b3123d8d0"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/no-unsafe-enum-assignment-inferred-keys-13404",
       "state": "active",
       "targets": [
@@ -28194,6 +28236,52 @@
       }
     },
     {
+      "id": "linter/tailwind-line-wrapping-gate-14552",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "tailwind-line-wrapping-gate-14552",
+        "files": [
+          {
+            "path": "Card.vue.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "5659265280d98bad0568ec5818871a328bf62ae47bb3880b2b1f96817a71708a"
+          },
+          {
+            "path": "README.md",
+            "role": "regression-reproduction",
+            "sha256": "2a03b3d8610a7117a0858403919a39666613cf4f05f30ccce6467c3cceb73a76"
+          },
+          {
+            "path": "Wide.vue.txt",
+            "role": "regression-reproduction",
+            "sha256": "edd9e6a4db47e4cb37fd1bea708b83c1de4d1b7b945499d31e4b851b77f1da60"
+          },
+          {
+            "path": "cases.json",
+            "role": "rule-options",
+            "sha256": "0ad37c239ae63c05761a3a7318e35d1785485cfc60e549470410169e0aeba629"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/template-control-characters",
       "state": "active",
       "targets": [
@@ -29761,6 +29849,43 @@
             "path": "rules.json",
             "role": "rule-options",
             "sha256": "c97738f2cb2b4daea39bfd230a5817a574fc150922dc19209c2400a3b257958b"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/valid-v-for-slot-fallback",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "valid-v-for-slot-fallback",
+        "files": [
+          {
+            "path": "README.md",
+            "role": "reported-input-and-provider-rule-identity-contract",
+            "sha256": "3d36190b84b0fde12ef5ce53596894a6fcaeb471b7c5ef38e32e1b22a7a84996"
+          },
+          {
+            "path": "SlotFallback.vue.txt",
+            "role": "reported-input-and-provider-rule-identity-contract",
+            "sha256": "fb6abfe33b3632e25c47b5cbd0d4d7ecd23135e28b3b20a9196f56adb38c39b8"
           }
         ]
       },
