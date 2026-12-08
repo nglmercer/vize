@@ -111,9 +111,6 @@ fn strip_typescript_with_jsx(
     }
 
     let mut program = parse_result.program;
-    if has_explicit_jsx {
-        hide_leading_jsx_pragmas(&mut program, code);
-    }
 
     // Run semantic analysis to get symbols and scopes
     // `with_enum_eval(true)`: OXC 0.142's TypeScript enum transform panics unless
@@ -143,11 +140,21 @@ fn strip_typescript_with_jsx(
         jsx,
         ..Default::default()
     };
+    let pragma_scan_source = if has_explicit_jsx {
+        source_without_leading_jsx_pragmas(&allocator, &program)
+    } else {
+        None
+    };
+    let original_source_text = program.source_text;
+    if let Some(scan_source) = pragma_scan_source {
+        program.source_text = scan_source;
+    }
     let ret = profile!(
         "atelier.script.ts.transform",
         Transformer::new(&allocator, std::path::Path::new(""), &transform_options)
             .build_with_scoping(scoping, &mut program)
     );
+    program.source_text = original_source_text;
 
     if !ret.diagnostics.is_empty() {
         // If transformation fails, return original code
@@ -161,21 +168,49 @@ fn strip_typescript_with_jsx(
     )
 }
 
-/// Keep file-level JSX pragmas from replacing an explicitly requested
-/// automatic-runtime transform. Oxc intentionally gives leading `@jsx*`
-/// comments precedence over its options, which is correct for a general
-/// transformer but wrong for this helper: its caller has already selected the
-/// runtime package that the host can resolve. The comments remain in the
-/// source text; they are only hidden from the transformer's pragma scan.
-fn hide_leading_jsx_pragmas(program: &mut oxc_ast::ast::Program<'_>, code: &str) {
-    let Some(first_statement) = program.body.first() else {
-        return;
-    };
+/// Return a copy of the source in which leading comments containing `@jsx`
+/// are blanked out. The copy has exactly the same byte length and newline
+/// positions as the original, so every AST span still reads the same source
+/// text outside those comments. Oxc scans leading comments for file-level JSX
+/// pragmas before transforming; giving it this copy keeps those pragmas from
+/// replacing the caller's explicitly selected runtime. The AST itself keeps
+/// the original comments, and the original source text is restored before
+/// code generation, so comments are printed normally.
+fn source_without_leading_jsx_pragmas<'a>(
+    allocator: &'a Allocator,
+    program: &oxc_ast::ast::Program<'a>,
+) -> Option<&'a str> {
+    let first_statement = program.body.first()?;
     let first_statement_start = first_statement.span().start;
-    program.comments.retain(|comment| {
-        comment.span.start >= first_statement_start
-            || !comment.content_span().source_text(code).contains("@jsx")
-    });
+    let pragma_spans = program
+        .comments
+        .iter()
+        .take_while(|comment| comment.span.start < first_statement_start)
+        .filter(|comment| {
+            comment
+                .content_span()
+                .source_text(program.source_text)
+                .contains("@jsx")
+        })
+        .map(|comment| comment.span)
+        .collect::<std::vec::Vec<_>>();
+    if pragma_spans.is_empty() {
+        return None;
+    }
+
+    let mut scan_source = program.source_text.as_bytes().to_vec();
+    for span in pragma_spans {
+        let start = usize::try_from(span.start).ok()?;
+        let end = usize::try_from(span.end).ok()?;
+        let comment_bytes = scan_source.get_mut(start..end)?;
+        for byte in comment_bytes {
+            if !matches!(*byte, b'\n' | b'\r') {
+                *byte = b' ';
+            }
+        }
+    }
+    let scan_source = std::str::from_utf8(&scan_source).ok()?;
+    Some(allocator.alloc_str(scan_source))
 }
 
 /// Report whether `code` already parses as plain ECMAScript.

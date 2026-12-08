@@ -54,6 +54,52 @@ fn test_transform_tsx_to_automatic_js_preserves_the_explicit_runtime_over_pragma
     assert_eq!(
         result.as_str(),
         r#"import { jsx as _jsx } from "@example/plugin-ui/jsx-runtime";
+/** @jsxRuntime classic @jsxImportSource other-runtime */
+const view = /* @__PURE__ */ _jsx("section", {});
+"#
+    );
+}
+
+#[test]
+fn test_transform_tsx_to_automatic_js_preserves_legal_headers_that_mention_jsx_pragmas() {
+    let result = transform_tsx_to_automatic_js(
+        "/*! @license Example. Documentation mentions `@jsxImportSource`. */\nconst view = <section />;",
+        "@example/plugin-ui",
+    );
+    assert_eq!(
+        result.as_str(),
+        r#"import { jsx as _jsx } from "@example/plugin-ui/jsx-runtime";
+/*! @license Example. Documentation mentions `@jsxImportSource`. */
+const view = /* @__PURE__ */ _jsx("section", {});
+"#
+    );
+}
+
+#[test]
+fn test_transform_tsx_to_automatic_js_preserves_legal_headers_with_jsx_pragmas() {
+    let result = transform_tsx_to_automatic_js(
+        "/*! @license Example. @jsxImportSource other-runtime */\nconst view = <section />;",
+        "@example/plugin-ui",
+    );
+    assert_eq!(
+        result.as_str(),
+        r#"import { jsx as _jsx } from "@example/plugin-ui/jsx-runtime";
+/*! @license Example. @jsxImportSource other-runtime */
+const view = /* @__PURE__ */ _jsx("section", {});
+"#
+    );
+}
+
+#[test]
+fn test_transform_tsx_to_automatic_js_preserves_comments_that_only_mention_jsx_pragmas() {
+    let result = transform_tsx_to_automatic_js(
+        "/** Documentation mentions `@jsxImportSource` in prose. */\nconst view = <section />;",
+        "@example/plugin-ui",
+    );
+    assert_eq!(
+        result.as_str(),
+        r#"import { jsx as _jsx } from "@example/plugin-ui/jsx-runtime";
+/** Documentation mentions `@jsxImportSource` in prose. */
 const view = /* @__PURE__ */ _jsx("section", {});
 "#
     );
