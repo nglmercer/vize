@@ -6,7 +6,7 @@ use oxc_allocator::Allocator;
 use oxc_codegen::{Codegen, CodegenOptions, IndentChar};
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;
-use oxc_span::SourceType;
+use oxc_span::{GetSpan, SourceType};
 use oxc_transformer::{JsxOptions, JsxRuntime, TransformOptions, Transformer, TypeScriptOptions};
 use vize_carton::{String, ToCompactString, profile};
 
@@ -37,6 +37,8 @@ pub(crate) fn transform_script_to_js_traced(code: &str, source_type: SourceType)
 /// `jsx-runtime` submodule the caller arranges to resolve. The package must
 /// also expose a compatible `createElement` at its root: the automatic runtime
 /// falls back to that import when an explicit key follows a spread prop.
+/// Leading file-level JSX pragmas cannot override this caller-selected
+/// runtime.
 pub fn transform_tsx_to_automatic_js(code: &str, import_source: &str) -> String {
     let jsx = JsxOptions {
         runtime: JsxRuntime::Automatic,
@@ -94,6 +96,7 @@ fn strip_typescript_with_jsx(
         "atelier.script.ts.parse",
         crate::script::parse_script_block(&allocator, code, source_type)
     );
+    let has_explicit_jsx = jsx_override.is_some();
     let jsx = jsx_override.unwrap_or_else(|| {
         if parse_result.program.source_type.is_jsx() {
             JsxOptions::disable()
@@ -108,6 +111,9 @@ fn strip_typescript_with_jsx(
     }
 
     let mut program = parse_result.program;
+    if has_explicit_jsx {
+        hide_leading_jsx_pragmas(&mut program, code);
+    }
 
     // Run semantic analysis to get symbols and scopes
     // `with_enum_eval(true)`: OXC 0.142's TypeScript enum transform panics unless
@@ -153,6 +159,23 @@ fn strip_typescript_with_jsx(
         "atelier.script.ts.codegen",
         print_javascript(&program, code, trace)
     )
+}
+
+/// Keep file-level JSX pragmas from replacing an explicitly requested
+/// automatic-runtime transform. Oxc intentionally gives leading `@jsx*`
+/// comments precedence over its options, which is correct for a general
+/// transformer but wrong for this helper: its caller has already selected the
+/// runtime package that the host can resolve. The comments remain in the
+/// source text; they are only hidden from the transformer's pragma scan.
+fn hide_leading_jsx_pragmas(program: &mut oxc_ast::ast::Program<'_>, code: &str) {
+    let Some(first_statement) = program.body.first() else {
+        return;
+    };
+    let first_statement_start = first_statement.span().start;
+    program.comments.retain(|comment| {
+        comment.span.start >= first_statement_start
+            || !comment.content_span().source_text(code).contains("@jsx")
+    });
 }
 
 /// Report whether `code` already parses as plain ECMAScript.

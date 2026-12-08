@@ -44,3 +44,17 @@ const view = /* @__PURE__ */ _createElement("section", {
 "#
     );
 }
+
+#[test]
+fn test_transform_tsx_to_automatic_js_preserves_the_explicit_runtime_over_pragmas() {
+    let result = transform_tsx_to_automatic_js(
+        "/** @jsxRuntime classic @jsxImportSource other-runtime */\nconst view = <section />;",
+        "@example/plugin-ui",
+    );
+    assert_eq!(
+        result.as_str(),
+        r#"import { jsx as _jsx } from "@example/plugin-ui/jsx-runtime";
+const view = /* @__PURE__ */ _jsx("section", {});
+"#
+    );
+}
