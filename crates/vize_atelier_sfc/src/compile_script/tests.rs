@@ -8,9 +8,7 @@ mod compile_script_tests {
         extract_prop_types_from_type, extract_with_defaults_defaults, is_valid_identifier,
         normalize_destructure_default_value,
     };
-    use crate::compile_script::typescript::{
-        transform_tsx_to_automatic_js, transform_typescript_to_js,
-    };
+    use crate::compile_script::typescript::transform_typescript_to_js;
     use crate::types::SfcDescriptor;
     use vize_carton::ToCompactString;
 
@@ -740,20 +738,6 @@ defineExpose()
 const foo: string = "bar";"#;
         let result = transform_typescript_to_js(ts_code);
         insta::assert_snapshot!(result.as_str());
-    }
-
-    #[test]
-    fn test_transform_tsx_to_automatic_js_imports_runtime_and_lowers_children() {
-        let result = transform_tsx_to_automatic_js(
-            "const view = (label: string) => <section class=\"card\">{label}<b /></section>;",
-            "@tiktools/plugin-ui",
-        );
-        assert!(
-            result.contains("from \"@tiktools/plugin-ui/jsx-runtime\""),
-            "{result}"
-        );
-        assert!(result.contains("children:"), "{result}");
-        assert!(!result.contains("<section"), "{result}");
     }
 
     #[test]

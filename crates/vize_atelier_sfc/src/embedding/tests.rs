@@ -25,25 +25,8 @@ const message = 'hello'
         crate::generate_bundler_scope_id("src/Embedded.vue", None, false, Some(source)),
         "scope id must come from the descriptor filename rather than anonymous.vue"
     );
-    let metadata = format!("data-v-{scope_id}");
-    assert!(
-        result.code.contains("_sfc_main.__scopeId = \"data-v-"),
-        "component module is missing runtime scoped metadata outside the object:\n{}",
-        result.code
-    );
-    assert!(
-        result.code.contains(&metadata),
-        "component module does not use the reported scope id:\n{}",
-        result.code
-    );
-    assert!(
-        result
-            .css
-            .as_deref()
-            .is_some_and(|css| css.contains(&metadata)),
-        "CSS does not use the same scope id:\n{:?}",
-        result.css
-    );
+    insta::assert_snapshot!(result.code.as_str());
+    insta::assert_snapshot!(result.css.as_deref().expect("scoped SFC emits CSS"));
 }
 
 #[test]
@@ -56,16 +39,7 @@ fn embedding_compile_wraps_a_template_only_render_export() {
 
     assert!(crate::is_plain_javascript(&result.code));
     assert!(result.exports_component);
-    assert!(
-        result.code.contains("const _sfc_main = { render"),
-        "template-only render was not wrapped:\n{}",
-        result.code
-    );
-    assert!(
-        result.code.contains("export default _sfc_main"),
-        "template-only component default export missing:\n{}",
-        result.code
-    );
+    insta::assert_snapshot!(result.code.as_str());
 }
 
 #[test]
@@ -80,14 +54,11 @@ const Message = () => <p>hello</p>
     let result = compile_sfc_for_embedding(&descriptor, options).expect("compile tsx SFC");
 
     assert!(result.exports_component);
-    assert!(
-        result.code.contains('<'),
-        "TSX did not survive for the host transform"
-    );
-    let lowered = crate::transform_tsx_to_automatic_js(&result.code, "@tiktools/plugin-ui");
+    insta::assert_snapshot!(result.code.as_str());
+    let lowered = crate::transform_tsx_to_automatic_js(&result.code, "@example/plugin-ui");
     assert!(
         crate::is_plain_javascript(&lowered),
         "automatic-runtime TSX transform did not produce plain JavaScript:\n{lowered}"
     );
-    assert!(lowered.contains("@tiktools/plugin-ui/jsx-runtime"));
+    insta::assert_snapshot!(lowered.as_str());
 }
