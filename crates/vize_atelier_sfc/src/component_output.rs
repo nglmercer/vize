@@ -111,15 +111,51 @@ fn bind_default_export(
     output: &mut vize_carton::String,
     shape: &SfcModuleShape,
 ) -> Result<(), SfcComponentAssemblyError> {
-    let (start, keyword_end) = validated_export_geometry(output, shape)?;
-    output.replace_range(start..keyword_end, "const _sfc_main =");
+    let (start, keyword_end, end) = validated_export_geometry(output, shape)?;
+    if shape.default_export_is_declaration {
+        if let Some(local) = shape.default_export_local.as_deref() {
+            // A named `export default function/class` introduces a module
+            // binding in addition to the default export. Keep the declaration
+            // intact and snapshot that binding; replacing the keywords with a
+            // `const` initializer would demote it to an expression-only name.
+            output.insert_str(end, ";");
+            output.insert_str(end, local);
+            output.insert_str(end, "\nconst _sfc_main = ");
+            let declaration_start = horizontal_space_end(output, keyword_end);
+            output.replace_range(start..declaration_start, "");
+        } else {
+            // Anonymous function/class declarations do not need a semicolon in
+            // their original declaration form. As a `const` initializer they do:
+            // otherwise a following parenthesized statement becomes a call.
+            if declaration_needs_terminator(output, end) {
+                output.insert_str(end, ";");
+            }
+            output.replace_range(start..keyword_end, "const _sfc_main =");
+        }
+    } else {
+        output.replace_range(start..keyword_end, "const _sfc_main =");
+    }
     Ok(())
+}
+
+fn declaration_needs_terminator(code: &str, end: usize) -> bool {
+    let (Some(before), Some(after)) = (code.get(..end), code.get(end..)) else {
+        return false;
+    };
+    !before.trim_end().ends_with(';') && !after.trim_start().starts_with(';')
+}
+
+fn horizontal_space_end(code: &str, mut cursor: usize) -> usize {
+    while matches!(code.as_bytes().get(cursor), Some(b' ' | b'\t')) {
+        cursor += 1;
+    }
+    cursor
 }
 
 fn validated_export_geometry(
     code: &str,
     shape: &SfcModuleShape,
-) -> Result<(usize, usize), SfcComponentAssemblyError> {
+) -> Result<(usize, usize, usize), SfcComponentAssemblyError> {
     let invalid = || SfcComponentAssemblyError::InvalidExportGeometry;
     let start =
         usize::try_from(shape.default_export_start.ok_or_else(invalid)?).map_err(|_| invalid())?;
@@ -134,7 +170,7 @@ fn validated_export_geometry(
     if !keyword_pair.starts_with("export") || !keyword_pair.ends_with("default") {
         return Err(invalid());
     }
-    Ok((start, keyword_end))
+    Ok((start, keyword_end, end))
 }
 
 fn push_scope_id_assignment(output: &mut vize_carton::String, scope_id: &str) {

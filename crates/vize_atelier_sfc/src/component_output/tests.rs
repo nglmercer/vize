@@ -40,3 +40,52 @@ fn assembly_leaves_a_conflicting_user_sfc_main_binding_untouched() {
     assert!(!assembly.exports_component);
     assert_eq!(assembly.code, source);
 }
+
+#[test]
+fn assembly_preserves_a_named_default_function_binding() {
+    let source =
+        "export default function Widget() { return null; }\nWidget.displayName = 'Widget';\n";
+    let assembly =
+        crate::component_output::assemble_sfc_component_output(source, None).expect("assemble");
+
+    assert!(crate::is_plain_javascript(&assembly.code));
+    assert!(assembly.exports_component);
+    assert_eq!(
+        assembly.code,
+        "function Widget() { return null; }\nconst _sfc_main = Widget;\nWidget.displayName = 'Widget';\n\nexport default _sfc_main;"
+    );
+}
+
+#[test]
+fn assembly_preserves_an_anonymous_default_declaration_boundary() {
+    let source = "export default function(){return null;}\n(globalThis.count = 1);\n";
+    let assembly =
+        crate::component_output::assemble_sfc_component_output(source, None).expect("assemble");
+
+    assert!(crate::is_plain_javascript(&assembly.code));
+    assert!(assembly.exports_component);
+    assert_eq!(
+        assembly.code,
+        "const _sfc_main = function(){return null;};\n(globalThis.count = 1);\n\nexport default _sfc_main;"
+    );
+}
+
+#[test]
+fn assembly_leaves_an_imported_sfc_main_binding_untouched() {
+    let source = "import _sfc_main from './Base.js';\nexport default {};\n";
+    let assembly =
+        crate::component_output::assemble_sfc_component_output(source, None).expect("assemble");
+
+    assert!(!assembly.exports_component);
+    assert_eq!(assembly.code, source);
+}
+
+#[test]
+fn assembly_leaves_a_destructured_sfc_main_binding_untouched() {
+    let source = "const { _sfc_main } = base;\nexport default {};\n";
+    let assembly =
+        crate::component_output::assemble_sfc_component_output(source, None).expect("assemble");
+
+    assert!(!assembly.exports_component);
+    assert_eq!(assembly.code, source);
+}
