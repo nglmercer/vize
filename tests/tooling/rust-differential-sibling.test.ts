@@ -70,22 +70,16 @@ const runnerClosure = [runnerPath, "tools/support/ci/job-packing.ts"];
 const hydratedLanes = ["program", "sfc-project", "navigation"];
 const recipe = workflow(`${recipePath}/action.yml`);
 const fixturePath = "tests/_fixtures/_git/element-plus";
-const hydrationArgs = [
-  "tools/support/compat/fixtures/fixture-fetch.ts",
-  "fetch",
-  "--jobs",
-  "1",
-  "--fixtures",
-  "element-plus",
-];
-const directHydrationCommand = `node ${hydrationArgs.join(" ")}`;
+const hydrationArgs = ["submodule", "update", "--init", "--depth", "1", "--", fixturePath];
+const directHydrationCommand =
+  "node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 1 --fixtures element-plus";
 const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
-const fixturePin = (
-  JSON.parse(readFileSync(join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8")) as {
-    projects: Array<{ fixturePath: string; revision: string }>;
-  }
-).projects.find((project) => project.fixturePath === fixturePath)?.revision;
-assert.match(fixturePin ?? "", /^[0-9a-f]{40}$/);
+const fixturePin = execFileSync(realGit, ["ls-tree", "HEAD", fixturePath], {
+  cwd: root,
+  encoding: "utf8",
+})
+  .trim()
+  .split(/\s+/)[2];
 const commands = (steps: Step[]) => steps.map((step) => step.run ?? "").join("\n");
 const disk = (steps: Step[]) =>
   steps.find((step) => step.uses === "./.github/actions/setup-rust-sticky-cache")?.with?.key;
@@ -147,6 +141,7 @@ function selectedSteps(lane: string): Step[] {
   return job.steps
     .filter(
       (step) =>
+        step.run?.startsWith("git submodule ") ||
         step.run?.startsWith("node tools/support/compat/fixtures/fixture-fetch.ts ") ||
         step.name === "Materialize affected Rust plan" ||
         step.run?.includes(runnerPath) ||
@@ -170,34 +165,23 @@ function fixture(lane: string) {
   git("config", "user.email", "ci@example.invalid");
   writeFileSync(join(cwd, "source"), "source\n");
   git("add", "source");
+  git("update-index", "--add", "--cacheinfo", `160000,${fixturePin},${fixturePath}`);
   git("commit", "-qm", "fixture");
   const bin = join(cwd, "bin");
   const log = join(cwd, "commands.jsonl");
-  const hydrationLog = join(cwd, "hydration-commands.jsonl");
+  const gitLog = join(cwd, "git-commands.jsonl");
   mkdirSync(bin);
   writeFileSync(log, "");
-  writeFileSync(hydrationLog, "");
+  writeFileSync(gitLog, "");
   for (const file of runnerClosure) {
     mkdirSync(dirname(join(cwd, file)), { recursive: true });
     copyFileSync(join(root, file), join(cwd, file));
   }
   writeFileSync(
-    join(bin, "node"),
-    `#!/bin/sh
-if [ "$1" = "tools/support/compat/fixtures/fixture-fetch.ts" ]; then
-  if [ "$*" != "${hydrationArgs.join(" ")}" ]; then
-    exit 95
-  fi
-  printf '%s\n' '${JSON.stringify(hydrationArgs)}' >> "$GIT_LOG"
-  if [ "$FAIL" = "fixture-hydration" ]; then
-    exit 42
-  fi
-  mkdir -p "${fixturePath}"
-  printf %s "$FIXTURE_PIN" > "${fixturePath}/fixture-pin"
-  exit 0
-fi
-exec "$REAL_NODE" "$@"
-`,
+    join(bin, "git"),
+    readToolingProgram("commands/rust-differential-sibling/git.sh", {
+      HYDRATION_ARGS: JSON.stringify(hydrationArgs),
+    }),
     { mode: 0o755 },
   );
   writeFileSync(
@@ -215,8 +199,7 @@ exec "$REAL_NODE" "$@"
       NODE: process.execPath,
       LOG: log,
       REAL_GIT: realGit,
-      GIT_LOG: hydrationLog,
-      REAL_NODE: process.execPath,
+      GIT_LOG: gitLog,
       FIXTURE_PIN: fixturePin,
       GITHUB_WORKSPACE: cwd,
       RUNNER_TEMP: cwd,
@@ -234,8 +217,10 @@ exec "$REAL_NODE" "$@"
     let result: SpawnSyncReturns<string> | undefined;
     for (const step of selectedSteps(lane)) {
       let run = step.run ?? "";
-      if (run.startsWith("node tools/support/compat/fixtures/fixture-fetch.ts "))
+      if (run.startsWith("node tools/support/compat/fixtures/fixture-fetch.ts ")) {
         assert.equal(run, directHydrationCommand);
+        run = `git ${hydrationArgs.join(" ")}`;
+      }
       const stepEnv: NodeJS.ProcessEnv = {
         ...env,
         GITHUB_ACTION_PATH: action,
@@ -285,7 +270,7 @@ exec "$REAL_NODE" "$@"
     cwd,
     execute,
     calls: () => records<CommandRecord>(log),
-    hydrationCalls: () => records<string[]>(hydrationLog),
+    gitCalls: () => records<string[]>(gitLog),
     cleanup: () => rmSync(cwd, { recursive: true, force: true }),
   };
 }
@@ -310,7 +295,7 @@ await test("selected sibling lanes keep pinned hydration, oracle environments an
       if (failure !== "fixture-hydration")
         assert.ok(calls.length > 0, `${lane} executes its product checks`);
       assert.deepEqual(
-        f.hydrationCalls(),
+        f.gitCalls(),
         ["program", "navigation"].includes(lane) ? [hydrationArgs] : [],
       );
       assert(

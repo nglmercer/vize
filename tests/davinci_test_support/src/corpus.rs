@@ -43,7 +43,7 @@ pub const CORPUS_ENV: &str = "VIZE_DAVINCI_DIFFERENTIAL_CORPUS";
 /// How much a sweep over a corpus root is allowed to prove.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CorpusScope {
-    /// This checkout's own fixture tree with a fully reconciled manifest-pin
+    /// This checkout's own fixture tree with a fully reconciled submodule
     /// inventory; the only scope that is closure evidence.
     Canonical { submodules: usize },
     /// Any other root: a smoke/shard sweep, never closure evidence.
@@ -96,135 +96,38 @@ pub fn is_canonical_root(root: &Path) -> bool {
     }
 }
 
-#[derive(Debug)]
-struct ManifestPin {
-    path: CompactString,
-    revision: CompactString,
-}
-
-fn read_manifest_pins(workspace: &Path) -> Vec<ManifestPin> {
-    let registry_path = workspace.join("tests/_fixtures/vue-ecosystem-fixtures.json");
-    let benchmark_path = workspace.join("tests/_fixtures/vue-benchmarks-upstream.json");
-    let registry_text = fs::read_to_string(&registry_path).unwrap_or_else(|error| {
-        panic!(
-            "canonical fixture manifest read failed: {}: {error}",
-            registry_path.display()
-        )
-    });
-    let benchmark_text = fs::read_to_string(&benchmark_path).unwrap_or_else(|error| {
-        panic!(
-            "canonical fixture manifest read failed: {}: {error}",
-            benchmark_path.display()
-        )
-    });
-    let registry: serde_json::Value = serde_json::from_str(&registry_text)
-        .unwrap_or_else(|error| panic!("canonical fixture manifest is invalid JSON: {error}"));
-    let benchmark: serde_json::Value =
-        serde_json::from_str(&benchmark_text).unwrap_or_else(|error| {
-            panic!("canonical benchmark fixture manifest is invalid JSON: {error}")
-        });
-    let projects = registry
-        .get("projects")
-        .and_then(serde_json::Value::as_array)
-        .unwrap_or_else(|| panic!("canonical fixture manifest projects must be an array"));
-    let mut pins = Vec::new();
-    for value in projects.iter().chain(core::iter::once(&benchmark)) {
-        let path = value
-            .get("fixturePath")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_else(|| panic!("canonical fixture manifest entry is missing fixturePath"));
-        let revision = value
-            .get("revision")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_else(|| panic!("canonical fixture manifest entry is missing revision"));
-        assert!(
-            path.starts_with(&format!("{CANONICAL_CORPUS_RELATIVE}/"))
-                && !path
-                    .split('/')
-                    .any(|part| part.is_empty() || part == "." || part == "..")
-                && revision.len() == 40
-                && revision
-                    .bytes()
-                    .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()),
-            "canonical fixture manifest entry is unsafe or invalid: {path} {revision}"
-        );
-        if pins.iter().any(|pin: &ManifestPin| pin.path == path) {
-            assert!(
-                pins.iter()
-                    .any(|pin: &ManifestPin| pin.path == path && pin.revision == revision),
-                "canonical fixture manifest has conflicting pins for {path}"
-            );
-            continue;
-        }
-        pins.push(ManifestPin {
-            path: path.into(),
-            revision: revision.into(),
-        });
-    }
-    pins.sort_by(|left, right| left.path.cmp(&right.path));
-    pins
-}
-
-fn manifest_stage_output(pins: &[ManifestPin]) -> CompactString {
-    pins.iter()
-        .map(|pin| format!("160000 {} 0\t{}\0", pin.revision, pin.path))
-        .collect::<String>()
-        .into()
-}
-
-fn git_output(directory: &Path, args: &[&str]) -> Option<String> {
+fn git_stdout(workspace: &Path, args: &[&str]) -> CompactString {
     let output = Command::new("git")
         .arg("-C")
-        .arg(directory)
+        .arg(workspace)
         .args(args)
         .output()
         .unwrap_or_else(|error| panic!("failed to spawn git {args:?}: {error}"));
-    if !output.status.success() {
-        return None;
-    }
-    Some(
-        core::str::from_utf8(&output.stdout)
-            .unwrap_or_else(|error| panic!("git {args:?} produced non-UTF-8 output: {error}"))
-            .trim()
-            .to_owned(),
-    )
-}
-
-fn checkout_head(workspace: &Path, pin: &ManifestPin) -> Option<CompactString> {
-    let directory = workspace.join(pin.path.as_str());
-    if !directory.is_dir() {
-        return None;
-    }
-    let top_level = git_output(&directory, &["rev-parse", "--show-toplevel"])?;
-    let actual = fs::canonicalize(top_level).ok()?;
-    let expected = fs::canonicalize(&directory).ok()?;
-    if actual != expected {
-        return None;
-    }
-    git_output(&directory, &["rev-parse", "--verify", "HEAD"]).map(CompactString::from)
-}
-
-fn direct_status_output(workspace: &Path, pins: &[ManifestPin]) -> CompactString {
-    pins.iter()
-        .map(|pin| {
-            let Some(head) = checkout_head(workspace, pin) else {
-                return format!("-{} {}\n", pin.revision, pin.path);
-            };
-            let marker = if head == pin.revision { ' ' } else { '+' };
-            format!("{marker}{} {}\n", head, pin.path)
-        })
-        .collect::<String>()
+    assert!(
+        output.status.success(),
+        "git {:?} failed under {}: {}",
+        args,
+        workspace.display(),
+        core::str::from_utf8(&output.stderr).unwrap_or("<non-utf8 stderr>"),
+    );
+    core::str::from_utf8(&output.stdout)
+        .unwrap_or_else(|error| panic!("git {args:?} produced non-UTF-8 output: {error}"))
         .into()
 }
 
 /// Reconcile the canonical fixture inventory of the checkout at `workspace`.
 ///
-/// Panics with a deterministic diagnostic unless every manifest-pinned fixture
-/// under [`CANONICAL_CORPUS_RELATIVE`] is hydrated at its pinned commit.
+/// Panics with a deterministic diagnostic unless every indexed gitlink under
+/// [`CANONICAL_CORPUS_RELATIVE`] is hydrated at its indexed commit.
 pub fn require_reconciled_canonical_inventory(workspace: &Path) -> usize {
-    let pins = read_manifest_pins(workspace);
-    let stage = manifest_stage_output(&pins);
-    let status = direct_status_output(workspace, &pins);
+    let stage = git_stdout(
+        workspace,
+        &["ls-files", "--stage", "-z", "--", CANONICAL_CORPUS_RELATIVE],
+    );
+    let status = git_stdout(
+        workspace,
+        &["submodule", "status", "--", CANONICAL_CORPUS_RELATIVE],
+    );
     let indexed = parse_indexed_gitlinks(&stage)
         .unwrap_or_else(|error| panic!("canonical corpus inventory rejected: {error}"));
     let states = parse_submodule_status(&status)
@@ -337,7 +240,7 @@ fn collect_vue_edges(
 /// Returns `None` when the variable is unset. A relative root that does not
 /// resolve from the current directory is retried against the workspace root,
 /// so `tests/_fixtures/_git` works from any crate directory. A canonical root
-/// fails closed — before any Vue file is collected — unless its manifest-pin
+/// fails closed — before any Vue file is collected — unless its submodule
 /// inventory reconciles exactly; every other root is labeled smoke scope.
 pub fn resolve_env_sweep() -> Option<CorpusSweep> {
     let root = PathBuf::from(std::env::var_os(CORPUS_ENV)?);

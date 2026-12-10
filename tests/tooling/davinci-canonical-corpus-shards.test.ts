@@ -263,7 +263,7 @@ await test("the observer workflow builds in the background and runs each sharded
     "Cache immutable trusted fixture objects",
   ])
     assert.deepEqual(step(name).with, {
-      path: ".cache/canonical-fixture-objects",
+      path: ".git/modules/tests/_fixtures/_git",
       key: "${{ steps.corpus-plan.outputs.cache-key }}",
       "restore-keys": "${{ steps.corpus-plan.outputs.cache-restore-key }}",
     });
@@ -282,9 +282,8 @@ await test("only trusted main seeds the fixture objects that PR and queue observ
   assert.deepEqual(workflow.on.push, {
     branches: ["main"],
     paths: [
-      "tests/_fixtures/vue-ecosystem-fixtures.json",
-      "tests/_fixtures/vue-benchmarks-upstream.json",
-      "tools/support/compat/fixtures/fixture-fetch.ts",
+      ".gitmodules",
+      "tests/_fixtures/_git/**",
       ".github/workflows/07-canonical-corpus-objects.yml",
       "tools/ci/workflows/07-canonical-corpus-objects/scripts/**",
     ],
@@ -311,13 +310,13 @@ await test("only trusted main seeds the fixture objects that PR and queue observ
   const cache = step("Cache immutable trusted fixture objects");
   assert.match(cache.uses ?? "", /^actions\/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae$/);
   assert.deepEqual(cache.with, {
-    path: ".cache/canonical-fixture-objects",
+    path: ".git/modules/tests/_fixtures/_git",
     key: "${{ steps.corpus-plan.outputs.cache-key }}",
     "restore-keys": "${{ steps.corpus-plan.outputs.cache-restore-key }}",
   });
   assert.equal(
     step("Fetch pinned fixture objects").run,
-    "node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 32",
+    "git submodule update --init --checkout --depth 1 --jobs 32 -- tests/_fixtures/_git",
   );
   const order = steps.map((candidate) => candidate.name);
   assert(

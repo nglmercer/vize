@@ -86,7 +86,7 @@ function resolveSources(args: Arguments): ResolvedSources {
     const root = shardProjectDir(project);
     if (!fs.existsSync(root) || listVueFiles(root).length === 0) {
       throw new UsageError(
-        `corpus shard project ${project} is not hydrated. Run:\n  node tools/support/compat/fixtures/fixture-fetch.ts fetch --fixtures ${project}`,
+        `corpus shard project ${project} is not hydrated. Run:\n  git submodule update --init --checkout --depth 1 -- tests/_fixtures/_git/${project}`,
       );
     }
     return { root, prefix: `${project}/` };

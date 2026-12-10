@@ -17,6 +17,7 @@ pub(crate) fn native_fixture_runtime_disabled() -> bool {
 }
 
 mod art_native_display;
+mod authored_display;
 mod capture;
 mod component_reserved_keys;
 mod lazy_constructor_return;
@@ -473,6 +474,8 @@ pub(crate) fn check_pack_with_capture_policy(
         };
         let compared_expected =
             lazy_constructor_return::expected(&root, name, &fixture_pack, &case, compared_expected);
+        let compared_expected =
+            authored_display::expected(&root, name, &fixture_pack, &case, compared_expected);
         assert_eq!(
             compared_actual, compared_expected,
             "complete diagnostic list for {}",

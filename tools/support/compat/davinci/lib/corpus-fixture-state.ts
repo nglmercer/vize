@@ -2,13 +2,12 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import { readPinnedFixtures } from "../../fixtures/fixture-fetch.ts";
 import { repoRoot } from "./paths.ts";
 
 const FIXTURE_ROOT = "tests/_fixtures/_git";
 const MAX_FIXTURE_DEPTH = 3;
 
-interface DriftedFixtureCheckout {
+interface DriftedSubmodule {
   path: string;
   reason: string;
 }
@@ -22,18 +21,18 @@ export function cleanFixtures(root: string = repoRoot): number {
 }
 
 export function assertFixturesPristine(allowMaterialized: boolean, root: string = repoRoot): void {
-  const drifted = driftedFixtureCheckouts(root);
+  const drifted = driftedSubmodules(root);
   const materialized = allowMaterialized ? [] : materializedNodeModules(root);
   if (drifted.length === 0 && materialized.length === 0) return;
 
   const lines = ["corpus fixtures are not at their pinned state:"];
   if (drifted.length > 0) {
-    lines.push(`  ${drifted.length} fixture(s) drifted from the manifest pin:`);
+    lines.push(`  ${drifted.length} submodule(s) drifted from the recorded sha:`);
     lines.push(...drifted.slice(0, 5).map((entry) => `    ${entry.path} - ${entry.reason}`));
     if (drifted.length > 5) lines.push(`    ... and ${drifted.length - 5} more`);
     lines.push(
       "  hydrate them with:",
-      "  node tools/support/compat/fixtures/fixture-fetch.ts fetch --force",
+      `  git submodule update --init --checkout --force -- ${FIXTURE_ROOT}`,
     );
   }
   if (materialized.length > 0) {
@@ -63,32 +62,29 @@ export function materializedNodeModules(root: string = repoRoot): string[] {
   return found.sort();
 }
 
-function driftedFixtureCheckouts(root: string): DriftedFixtureCheckout[] {
-  const drifted: DriftedFixtureCheckout[] = [];
-  for (const fixture of readPinnedFixtures(root)) {
-    if (!fixture.fixturePath.startsWith(`${FIXTURE_ROOT}/`)) continue;
-    const directory = path.join(root, fixture.fixturePath);
-    const topLevel = spawnSync("git", ["-C", directory, "rev-parse", "--show-toplevel"], {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    if (topLevel.status !== 0 || path.resolve(topLevel.stdout.trim()) !== path.resolve(directory)) {
-      drifted.push({ path: fixture.fixturePath, reason: "not initialized" });
-      continue;
-    }
-    const head = spawnSync("git", ["-C", directory, "rev-parse", "--verify", "HEAD"], {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    if (head.status !== 0) {
-      drifted.push({ path: fixture.fixturePath, reason: "not initialized" });
-    } else if (head.stdout.trim() !== fixture.revision) {
-      drifted.push({ path: fixture.fixturePath, reason: "checked out at a different sha" });
-    }
+function driftedSubmodules(root: string): DriftedSubmodule[] {
+  const result = spawnSync("git", ["submodule", "status", "--", FIXTURE_ROOT], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (result.status !== 0) return [];
+
+  const drifted: DriftedSubmodule[] = [];
+  for (const line of result.stdout.split("\n")) {
+    const reason = submoduleDriftReason(line[0]);
+    if (reason === undefined) continue;
+    const fields = line.slice(1).trim().split(/\s+/u);
+    if (fields.length >= 2) drifted.push({ path: fields[1], reason });
   }
   return drifted.sort((left, right) => left.path.localeCompare(right.path));
+}
+
+function submoduleDriftReason(marker: string | undefined): string | undefined {
+  if (marker === "-") return "not initialized";
+  if (marker === "+") return "checked out at a different sha";
+  if (marker === "U") return "has merge conflicts";
+  return undefined;
 }
 
 function walkNodeModules(root: string, directory: string, depth: number, found: string[]): void {

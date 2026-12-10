@@ -221,10 +221,7 @@ async function main() {
     rustc: commandOutput("rustc", ["-Vv"]),
     cargo: commandOutput("cargo", ["-V"]),
     corpus,
-    submodules: corpus
-      .split(",")
-      .map((fixture) => `${fixture} ${commandOutput("git", ["-C", fixture, "rev-parse", "HEAD"])}`)
-      .join("\n"),
+    submodules: commandOutput("git", ["submodule", "status", "--", ...corpus.split(",")]),
     env: Object.fromEntries(
       [
         "RUSTUP_TOOLCHAIN",
@@ -251,8 +248,10 @@ async function main() {
     writeFileSync(`${output}/comparison.json`, `${JSON.stringify(receipt, null, 2)}\n`);
   save();
   assert.ok(
-    receipt.before.submodules.split("\n").every((line) => / [0-9a-f]{40}$/.test(line)),
-    "Corpus fixtures must be inspectable direct Git checkouts",
+    receipt.before.submodules
+      .split("\n")
+      .every((line) => line.startsWith(" ") || /^[a-f0-9]/.test(line)),
+    "Corpus submodules must be at their pinned commits",
   );
   if (process.env.GITHUB_SHA) assert.equal(receipt.before.source, process.env.GITHUB_SHA);
   for (const profile of ["test", "ci"]) {

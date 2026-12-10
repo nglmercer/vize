@@ -12,7 +12,7 @@ on:
         required: true
         default: dev
         type: choice
-        options: [ dev, vrt, preview, check, lint, build, all ]
+        options: [dev, vrt, preview, check, lint, build, all]
       target_sha:
         description: Full lowercase 40-character target SHA; --ref must point at it
         required: false
@@ -74,8 +74,7 @@ jobs:
               - '.github/actions/setup-rust-sticky-cache/**'
               - '.github/workflows/10-app-e2e.yml'
               - '.cargo/**'
-              - 'tests/_fixtures/vue-ecosystem-fixtures.json'
-              - 'tools/support/compat/fixtures/fixture-fetch.ts'
+              - '.gitmodules'
               - 'package.json'
               - 'Cargo.lock'
               - 'Cargo.toml'
@@ -93,6 +92,7 @@ jobs:
               - 'rust-toolchain.toml'
               - 'tests/package.json'
               - 'tests/tsconfig.json'
+              - 'tests/_fixtures/_git/{elk,misskey,npmx.dev,nuxt-ui,reka-ui,vuefes-2025}'
               - 'tests/_fixtures/_projects/generic-build/**'
               - 'tests/_fixtures/_projects/compiler-macros/**'
               - 'tests/_helpers/**'
@@ -181,7 +181,7 @@ jobs:
 
   app-readiness:
     name: app-readiness
-    needs: [ app-readiness-plan, app-readiness-producer ]
+    needs: [app-readiness-plan, app-readiness-producer]
     if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: blacksmith-32vcpu-ubuntu-2404
     timeout-minutes: 5
@@ -357,7 +357,7 @@ jobs:
 
   app-e2e:
     name: app-e2e
-    needs: [ app-e2e-plan, app-e2e-producer ]
+    needs: [app-e2e-plan, app-e2e-producer]
     if: ${{ always() && github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.testbox_id == '') }}
     runs-on: blacksmith-32vcpu-ubuntu-2404
     steps:

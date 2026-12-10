@@ -2,6 +2,8 @@ use super::{create_project_case, resolve_test_tsgo_binary, snapshot_project_diag
 mod allow_importing_ts_extensions;
 mod art_variant;
 mod art_variant_implicit_component;
+mod authored_listener_types;
+mod authored_prop_types;
 mod authored_vue_ambient;
 mod auto_imported_type_reexports;
 mod beyond_vue_tsc;
@@ -139,6 +141,7 @@ mod template_ref_parse_recovery;
 mod template_ref_slot_vnode_handlers;
 mod ts_extension_substitution;
 mod tsx_catch_all_emits;
+mod undeclared_component_listener;
 mod undeclared_instance_globals;
 mod undeclared_listener_index_signature;
 mod union_props_model_precedence;

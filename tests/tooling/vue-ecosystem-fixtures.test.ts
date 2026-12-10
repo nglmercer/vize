@@ -1,5 +1,6 @@
 import { packageScripts } from "./support/package-task-source.ts";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -50,6 +51,13 @@ interface FixtureRegistry {
   projects: FixtureProject[];
 }
 
+interface SubmoduleEntry {
+  path?: string;
+  url?: string;
+  shallow?: string;
+  update?: string;
+}
+
 const requestedFixtures = [
   "airi",
   "mobile-web-best-practice",
@@ -80,6 +88,37 @@ const requestedFixtures = [
   "vuefes-2025",
 ] as const;
 const requiredTypecheckProjects = ["voicevox", "elk", "misskey"] as const;
+const newlyAddedSubmodules = new Set([
+  "airi",
+  "vue-vben-admin",
+  "hoppscotch",
+  "element-plus",
+  "voicevox",
+  "primevue",
+  "vuetify",
+  "naive-ui",
+  "directus",
+  "motion-vue",
+  "shadcn-vue",
+  "inspira-ui",
+  "vue-charts",
+  "vaul-vue",
+  "vee-validate",
+  "create-vue",
+  "vue-router",
+  "pinia",
+  "vue-tui",
+  "vue-termui",
+  "vuefes-japan-speakers",
+  "wave-ui",
+  "dho-web-client",
+  "vue3-admin-design",
+  "vue3-antd-admin",
+  "vue-core-vapor",
+  "vue-jsx-vapor",
+  "wakapi",
+  "petite-vue",
+]);
 const requestedFixtureLicenses = new Map<string, string>([
   ["airi", "MIT"],
   ["motion-vue", "MIT"],
@@ -107,6 +146,43 @@ function readRegistry(): FixtureRegistry {
 function readTestsPackage(): { scripts: Record<string, string> } {
   return readJsonFile<{ scripts: Record<string, string> }>(
     path.join(root, "tests", "package.json"),
+  );
+}
+
+function parseGitmodules(): Map<string, SubmoduleEntry> {
+  const source = fs.readFileSync(path.join(root, ".gitmodules"), "utf8");
+  const entries = new Map<string, SubmoduleEntry>();
+  let current: SubmoduleEntry | null = null;
+
+  for (const line of source.split("\n")) {
+    const header = /^\[submodule "(.+)"\]$/.exec(line);
+    if (header) {
+      current = {};
+      entries.set(header[1], current);
+      continue;
+    }
+
+    if (!current) continue;
+    const field = /^\s*([A-Za-z0-9_-]+)\s*=\s*(.+)\s*$/.exec(line);
+    if (field) {
+      current[field[1] as keyof SubmoduleEntry] = field[2];
+    }
+  }
+
+  return entries;
+}
+
+function readGitlinks(): Map<string, string> {
+  const output = execFileSync("git", ["ls-files", "--stage", "tests/_fixtures/_git"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  return new Map(
+    output
+      .split("\n")
+      .map((line) => /^160000\s+([0-9a-f]{40})\s+\d+\t(.+)$/.exec(line))
+      .filter((match): match is RegExpExecArray => match != null)
+      .map((match) => [match[2], match[1]]),
   );
 }
 
@@ -163,29 +239,29 @@ test("Vue Fes Japan Speakers fixture pins its complete Vue application corpus", 
   assert.equal(project.tsconfig, "tsconfig.vize.json");
 });
 
-test("registered fixtures are manifest-pinned with declared licenses", () => {
+test("registered fixtures are pinned submodules with declared licenses", () => {
   const registry = readRegistry();
-  const byPath = new Map<string, { repository: string; revision: string }>();
+  const submodules = parseGitmodules();
+  const gitlinks = readGitlinks();
 
   for (const project of registry.projects) {
+    const entry = submodules.get(project.fixturePath);
+    const gitlinkRevision = gitlinks.get(project.fixturePath);
+    assert.ok(entry, `${project.id} should be present in .gitmodules`);
+    assert.equal(entry?.path, project.fixturePath);
+    assert.equal(entry?.url, project.repository);
+    assert.equal(entry?.update, "none", `${project.id} must be opt-in for Cargo git consumers`);
     assert.match(project.revision, /^[0-9a-f]{40}$/);
-    assert.match(project.repository, /^https:\/\//);
-    assert.ok(project.fixturePath.startsWith("tests/_fixtures/_git/"));
-    const existing = byPath.get(project.fixturePath);
-    if (existing) {
-      assert.equal(existing.repository, project.repository, `${project.id} repository alias drift`);
-      assert.equal(existing.revision, project.revision, `${project.id} revision alias drift`);
-    } else {
-      byPath.set(project.fixturePath, {
-        repository: project.repository,
-        revision: project.revision,
-      });
-    }
+    assert.equal(gitlinkRevision, project.revision, `${project.id} revision should match gitlink`);
     assert.ok(project.license.spdx.length > 0, `${project.id} should declare an SPDX expression`);
     if (project.license.spdx === "NONE") {
       assert.deepEqual(project.license.files, [], `${project.id} has no upstream license files`);
     } else {
       assert.ok(project.license.files.length > 0, `${project.id} should declare license files`);
+    }
+
+    if (newlyAddedSubmodules.has(project.id)) {
+      assert.equal(entry?.shallow, "true", `${project.id} should stay shallow in CI checkout`);
     }
 
     const fixtureDir = path.join(root, project.fixturePath);
@@ -200,13 +276,18 @@ test("registered fixtures are manifest-pinned with declared licenses", () => {
   }
 });
 
-test("every manifest fixture is registered in the nightly matrix", () => {
+test("every ecosystem gitlink is registered in the nightly matrix", () => {
   const registry = readRegistry();
+  const gitlinks = readGitlinks();
   const benchmarkOnly = "tests/_fixtures/_git/vue-benchmarks";
+  const expectedPaths = [...gitlinks.keys()].filter((fixturePath) => fixturePath !== benchmarkOnly);
   const registeredPaths = [...new Set(registry.projects.map((project) => project.fixturePath))];
 
-  assert.equal(registeredPaths.length, 148);
-  assert.ok(!registeredPaths.includes(benchmarkOnly));
+  assert.deepEqual(
+    registeredPaths.sort(),
+    expectedPaths.sort(),
+    "nightly T2 selection must cover every non-benchmark ecosystem gitlink",
+  );
 });
 
 test("missing upstream license metadata stays explicit", () => {

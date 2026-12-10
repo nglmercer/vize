@@ -58,13 +58,13 @@ test("real-project workflow carries a full-canonical L2 DOM corpus job", () => {
     "set -o pipefail\nnode tools/support/compat/fixtures/davinci-dom-corpus-workflow.ts hydrate 2>&1 | tee real-project-davinci-dom-corpus/initial-hydration.log\nnode tools/support/compat/github/canonical-corpus-observer.mjs rehydrate",
   );
   for (const pattern of [
-    /readPinnedFixtures/,
+    /runCommand\("git", \["ls-files", "--stage", "--", corpusRoot\]\)/,
     /expectedGitlinks = 149/,
     /artifactDir = "real-project-davinci-dom-corpus"/,
     /selected-gitlinks\.txt/,
-    /fixture-fetch\.ts/,
-    /"--jobs",\s+"32"/,
-    /directStatusEvidence/,
+    /"submodule",\s+"update",\s+"--init",\s+"--checkout",\s+"--depth",\s+"1",\s+"--jobs",\s+"32"/,
+    /"submodule",\s+"update",\s+"--init",\s+"--checkout",\s+"--force"/,
+    /runCommand\("git", \["submodule", "status", "--", corpusRoot\]\)/,
   ]) {
     assert.match(helperSource, pattern);
   }
@@ -105,7 +105,7 @@ test("real-project workflow carries a full-canonical L2 DOM corpus job", () => {
   assert.match(helperSource, /function finalizeAndDehydrateCorpus/);
   assert.match(helperSource, /function dehydrateCorpus/);
   assert.match(helperSource, /selected-gitlinks\.txt/);
-  assert.match(helperSource, /rmSync\(join\(root, fixturePath\)/);
+  assert.match(helperSource, /"submodule", "deinit", "--force", "--"/);
 
   const upload = findStep(steps, "Upload L2 DOM corpus evidence");
   assert.equal(upload.if, "${{ always() }}");
@@ -187,70 +187,69 @@ test("L2 DOM corpus workflow prefers explicit old-lane reason counts", () => {
   });
 });
 
-test("L2 DOM corpus workflow fixture constant matches the pinned manifests", () => {
-  const registry = JSON.parse(
-    readFileSync("tests/_fixtures/vue-ecosystem-fixtures.json", "utf8"),
-  ) as { projects: Array<{ fixturePath: string }> };
-  const benchmark = JSON.parse(
-    readFileSync("tests/_fixtures/vue-benchmarks-upstream.json", "utf8"),
-  ) as {
-    fixturePath: string;
-  };
-  const paths = new Set(registry.projects.map((project) => project.fixturePath));
-  paths.add(benchmark.fixturePath);
+test("L2 DOM corpus workflow gitlink constant matches the checkout index", () => {
+  const indexed = parseFixtureGitlinks(
+    execFileSync("git", ["ls-files", "--stage", "--", "tests/_fixtures/_git"], {
+      encoding: "utf8",
+    }),
+  );
 
-  assert.equal(paths.size, expectedGitlinks);
+  assert.equal(indexed.length, expectedGitlinks);
 });
 
-test("L2 DOM corpus hydrate uses manifest fixture-fetch and records direct pin status", () => {
+test("L2 DOM corpus hydrate falls back from bulk shallow failures", () => {
   const artifact = mkdtempSync(join(tmpdir(), "vize-dom-corpus-"));
-  const calls: [string, readonly string[]][] = [];
-  const revisions = new Map(
-    (
-      JSON.parse(readFileSync("tests/_fixtures/vue-ecosystem-fixtures.json", "utf8")) as {
-        projects: Array<{ fixturePath: string; revision: string }>;
-      }
-    ).projects.map((project) => [project.fixturePath, project.revision]),
+  const fixturePaths = Array.from(
+    { length: expectedGitlinks },
+    (_, index) => `tests/_fixtures/_git/project-${index}`,
   );
-  const benchmark = JSON.parse(
-    readFileSync("tests/_fixtures/vue-benchmarks-upstream.json", "utf8"),
-  ) as {
-    fixturePath: string;
-    revision: string;
+  const calls: [string, readonly string[]][] = [];
+  const jobCount = (args: readonly string[]) => {
+    const index = args.indexOf("--jobs");
+    return index === -1 ? undefined : args[index + 1];
   };
-  revisions.set(benchmark.fixturePath, benchmark.revision);
   const runCommand = (command: string, args: readonly string[]) => {
     calls.push([command, args]);
-    if (command === "git" && args[0] === "-C") {
-      return `${revisions.get(args[1]!) ?? "0".repeat(40)}\n`;
+    if (args[0] === "ls-files") {
+      return fixturePaths
+        .map((fixturePath, index) => `160000 ${String(index).padStart(40, "0")} 0\t${fixturePath}`)
+        .join("\n");
     }
-    if (command === "node" && args[0] === "tools/support/compat/fixtures/fixture-fetch.ts") {
+    if (args[0] === "submodule" && args[1] === "update" && args.includes("--jobs")) {
+      if (args.includes("32")) throw new Error("bulk shallow failed");
+      if (args.includes("tests/_fixtures/_git/project-7")) {
+        throw new Error("single shallow failed");
+      }
       return "";
+    }
+    if (args[0] === "submodule" && args[1] === "update" && args.includes("--force")) {
+      return "";
+    }
+    if (args[0] === "submodule" && args[1] === "status") {
+      return fixturePaths
+        .map((fixturePath, index) => ` ${String(index).padStart(40, "0")} ${fixturePath}`)
+        .join("\n");
     }
     throw new Error(`unexpected command: ${command} ${args.join(" ")}`);
   };
   try {
     assert.equal(hydrateCorpus({ artifact, runCommand }), 0);
-    const fetch = calls.find(([command]) => command === "node");
-    assert.ok(fetch);
-    assert.deepEqual(fetch[1].slice(0, 5), [
-      "tools/support/compat/fixtures/fixture-fetch.ts",
-      "fetch",
-      "--jobs",
-      "32",
-      "--fixtures",
-    ]);
-    assert.equal(fetch[1][5]?.split(",").length, expectedGitlinks);
+    assert.ok(calls.some(([, args]) => jobCount(args) === "32"));
+    assert.equal(calls.filter(([, args]) => jobCount(args) === "1").length, expectedGitlinks);
+    assert.deepEqual(
+      calls.filter(([, args]) => args.includes("--force")).map(([, args]) => args.at(-1)),
+      ["tests/_fixtures/_git/project-7"],
+    );
     assert.equal(
       readFileSync(join(artifact, "selected-gitlinks.txt"), "utf8").split(/\r?\n/).filter(Boolean)
         .length,
       expectedGitlinks,
     );
-    const status = readFileSync(join(artifact, "submodule-status.txt"), "utf8")
-      .split(/\r?\n/)
-      .filter(Boolean);
-    assert.equal(status.length, expectedGitlinks);
-    assert.ok(status.every((line) => line.startsWith(" ")));
+    assert.equal(
+      readFileSync(join(artifact, "submodule-status.txt"), "utf8").split(/\r?\n/).filter(Boolean)
+        .length,
+      expectedGitlinks,
+    );
   } finally {
     rmSync(artifact, { recursive: true, force: true });
   }

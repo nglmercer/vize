@@ -105,7 +105,7 @@ test("source planning uses Node and offline metadata before selecting affected p
   assert.equal(ciSelection?.if, "${{ needs.pr-source-plan.outputs.tooling == 'true' }}");
   assert.equal(
     ciSelection?.run,
-    'node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/support/compat/github/test-case-reporter.ts --test-reporter-destination="$RUNNER_TEMP/test-cases-ci-selection.json" tests/tooling/ci-iteration-plans.test.ts tests/tooling/pr-required-rust.test.ts tests/tooling/rust-test-cohorts.test.ts tests/tooling/rust-build-evidence.test.mjs tests/tooling/native-preparation-identity.test.ts tests/tooling/native-formatter-build-custody.test.mjs tests/tooling/native-ci-formatter-custody.test.mjs tests/tooling/native-history-profile.test.ts tests/tooling/native-history-toolchain.test.ts tests/tooling/publish-npm-package*.test.ts tests/tooling/davinci-canonical-corpus-kernel-prefix.test.ts',
+    'node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/support/compat/github/test-case-reporter.ts --test-reporter-destination="$RUNNER_TEMP/test-cases-ci-selection.json" tests/tooling/ci-iteration-plans.test.ts tests/tooling/pr-required-rust.test.ts tests/tooling/rust-test-cohorts.test.ts tests/tooling/rust-build-evidence.test.mjs tests/tooling/pinned-fixture-hydration.test.ts tests/tooling/native-preparation-identity.test.ts tests/tooling/native-formatter-build-custody.test.mjs tests/tooling/native-ci-formatter-custody.test.mjs tests/tooling/native-history-profile.test.ts tests/tooling/native-history-toolchain.test.ts tests/tooling/publish-npm-package*.test.ts tests/tooling/davinci-canonical-corpus-kernel-prefix.test.ts',
   );
   const check = parse(readAutomationPrograms(".github", "workflows", "check.yml")) as typeof source;
   const js = check.jobs["check-js"].steps ?? [];
@@ -293,14 +293,12 @@ test("unchanged queue gate hydrates the same pinned fixture for all five full Ru
   const step = job.steps.find(
     (value) => value.name === "Hydrate the required ElementPlus projection fixture",
   )!;
-  assert.equal(
-    step.run,
-    "node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 1 --fixtures element-plus",
-  );
+  assert.equal(step.uses, "./.github/actions/hydrate-pinned-fixture");
   assert.equal(
     step.if,
     "${{ (github.event_name == 'merge_group' || matrix.cohort == 'typechecker') && contains(fromJSON(inputs.rust-plan).packages, 'vize_canon') }}",
   );
+  assert.deepEqual(step.with, { fixture: "tests/_fixtures/_git/element-plus" });
   assert.equal(step["continue-on-error"], undefined);
   assert.equal(job.needs, undefined);
   assert.deepEqual(job.strategy, {
@@ -317,6 +315,11 @@ test("unchanged queue gate hydrates the same pinned fixture for all five full Ru
     "lint-and-format",
     "cli-and-integrations",
   ]);
+  const action = parse(
+    readAutomationPrograms(".github", "actions", "hydrate-pinned-fixture", "action.yml"),
+  ) as {
+    runs: { steps: Record<string, unknown>[] };
+  };
   const selection = source.jobs["ci-selection-tests"].steps?.find(
     (step) => step.name === "Test CI selection when its inputs change",
   );
@@ -330,6 +333,7 @@ test("unchanged queue gate hydrates the same pinned fixture for all five full Ru
       "tests/tooling/pr-required-rust.test.ts",
       "tests/tooling/rust-test-cohorts.test.ts",
       "tests/tooling/rust-build-evidence.test.mjs",
+      "tests/tooling/pinned-fixture-hydration.test.ts",
       "tests/tooling/native-preparation-identity.test.ts",
       "tests/tooling/native-formatter-build-custody.test.mjs",
       "tests/tooling/native-ci-formatter-custody.test.mjs",
@@ -339,6 +343,12 @@ test("unchanged queue gate hydrates the same pinned fixture for all five full Ru
       "tests/tooling/davinci-canonical-corpus-kernel-prefix.test.ts",
     ],
   );
+  assert.equal(action.runs.steps.length, 1);
+  assert.equal(
+    action.runs.steps[0]!.run,
+    'node "$GITHUB_ACTION_PATH/hydrate-pinned-fixture.ts" "$GITHUB_WORKSPACE" "$FIXTURE_PATH"',
+  );
+  assert.equal(action.runs.steps[0]!["continue-on-error"], undefined);
 });
 
 test("existing source CLI producer qualifies every formatter semantic case with strict custody", () => {

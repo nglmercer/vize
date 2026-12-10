@@ -119,7 +119,8 @@ jobs {
       new Dynamic {
         name = "Hydrate the required ElementPlus projection fixture"
         `if` = "${{ (github.event_name == 'merge_group' || matrix.cohort == 'typechecker') && contains(fromJSON(inputs.rust-plan).packages, 'vize_canon') }}"
-        run = "node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 1 --fixtures element-plus"
+        uses = "./.github/actions/hydrate-pinned-fixture"
+        with { fixture = "tests/_fixtures/_git/element-plus" }
       }
       new Dynamic {
         name = "Build and run the affected Rust test cohort"
@@ -172,7 +173,7 @@ jobs {
           name = "test-cases-rust-${{ matrix.cohort }}-${{ github.run_attempt }}"
           path = "${{ runner.temp }}/test-cases-rust-${{ matrix.cohort }}.json"
           `if-no-files-found` = "error"
-          `retention-days` = 7
+          `retention-days` = ci.receiptRetentionDays
         }
       }
       new Dynamic {

@@ -113,6 +113,11 @@ export function verifyCorpus(fixture = path.join(repository, fixturePath)) {
   fixture = fs.realpathSync(fixture);
   const git = (args, cwd = fixture) =>
     execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+  assert.equal(
+    git(["ls-files", "--stage", fixturePath], repository),
+    `160000 ${manifest.fixtureRevision} 0\t${fixturePath}\n`,
+    "the current Vize source must retain its pinned n8n gitlink",
+  );
   assert.equal(git(["rev-parse", "HEAD"]).trim(), manifest.fixtureRevision);
   assert.equal(git(["status", "--porcelain", "--untracked-files=all"]), "");
   const entries = git(["ls-tree", "-rz", "HEAD", "--", "packages"])

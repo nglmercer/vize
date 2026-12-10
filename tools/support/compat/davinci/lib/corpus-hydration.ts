@@ -1,15 +1,14 @@
 // Hydration preflight for Davinci real-project corpus runs.
 //
-// The corpus runners operate on manifest-pinned fixtures under
-// tests/_fixtures/_git. A checkout that has the pin but not the working tree
-// must fail before the tool matrix starts, otherwise an empty directory can
-// look like a successful zero-file corpus run.
+// The corpus runners operate on pinned gitlinks under tests/_fixtures/_git.
+// A checkout that has the gitlink but not the submodule working tree must fail
+// before the tool matrix starts, otherwise an empty directory can look like a
+// successful zero-file corpus run.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { readPinnedFixtures } from "../../fixtures/fixture-fetch.ts";
 import { repoRoot } from "./paths.ts";
 
 export function assertHydratedGitlinkFixtures(
@@ -32,7 +31,8 @@ export function assertHydratedGitlinkFixtures(
 
 export function fixtureHydrationFailures(root: string, fixturePaths: readonly string[]): string[] {
   const uniquePaths = uniqueFixturePaths(fixturePaths);
-  const pins = readManifestPins(root);
+  const safePaths = uniquePaths.filter(isRelativeFixturePath);
+  const gitlinks = readGitlinks(root, safePaths);
   const failures: string[] = [];
   for (const relPath of uniquePaths) {
     if (!isRelativeFixturePath(relPath)) {
@@ -40,9 +40,9 @@ export function fixtureHydrationFailures(root: string, fixturePaths: readonly st
       continue;
     }
 
-    const expected = pins.get(relPath);
+    const expected = gitlinks.get(relPath);
     if (expected == null) {
-      failures.push(`${relPath}: not a pinned fixture`);
+      failures.push(`${relPath}: not a pinned gitlink`);
       continue;
     }
 
@@ -80,22 +80,29 @@ function isNonEmptyDirectory(directory: string): boolean {
   }
 }
 
-function readManifestPins(root: string): Map<string, string> {
+function readGitlinks(root: string, fixturePaths: readonly string[]): Map<string, string> {
+  if (fixturePaths.length === 0) return new Map();
+  const result = git(root, ["ls-files", "--stage", "--", ...fixturePaths]);
   return new Map(
-    readPinnedFixtures(root).map((fixture) => [fixture.fixturePath, fixture.revision]),
+    result
+      .split("\n")
+      .map((line) => /^160000\s+([0-9a-f]{40})\s+\d+\t(.+)$/.exec(line))
+      .filter((match) => match != null)
+      .map((match): [string, string] => [match[2], match[1]]),
   );
 }
 
 function gitlinkFixturePaths(root: string, fixturePaths: readonly string[]): string[] {
-  const pins = readManifestPins(root);
-  return fixturePaths.filter((relPath) => isRelativeFixturePath(relPath) && pins.has(relPath));
+  const safePaths = fixturePaths.filter(isRelativeFixturePath);
+  const gitlinks = readGitlinks(root, safePaths);
+  return fixturePaths.filter((relPath) => gitlinks.has(relPath));
 }
 
 function recoveryCommandLines(recoveryPaths: readonly string[]): string[] {
   if (recoveryPaths.length === 0) return [];
   return [
     "Run:",
-    `  node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 4 --fixtures ${recoveryPaths.map(shellQuote).join(",")}`,
+    `  git submodule update --init --checkout --depth 1 -- ${recoveryPaths.map(shellQuote).join(" ")}`,
   ];
 }
 
@@ -105,6 +112,19 @@ function readHead(directory: string): string | null {
     env: { ...process.env, LANG: "C", LC_ALL: "C" },
   });
   if (result.status !== 0) return null;
+  return result.stdout.trim();
+}
+
+function git(cwd: string, args: readonly string[]): string {
+  const result = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, LANG: "C", LC_ALL: "C" },
+  });
+  if (result.status !== 0) {
+    const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.status}`;
+    throw new Error(`git ${args.join(" ")} failed: ${detail}`);
+  }
   return result.stdout.trim();
 }
 

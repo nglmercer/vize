@@ -18,16 +18,16 @@ node tools/commands/davinci/corpus-diff.ts --clean-fixtures       # gate a fresh
 
 **Both tools refuse to sweep contaminated fixtures.** A run only produces
 comparable hashes when it starts from the pinned tree, so each tool
-pre-flights it: every hydrated fixture checkout must sit at its manifest pin, and no
+pre-flights it: every fixture submodule must sit at its recorded sha, and no
 `node_modules` may be materialized inside a checkout. A sweep leaves ~142 of
 them behind (see Re-record 2 below), so the next run without
 `--clean-fixtures` stops immediately with the offending paths instead of
 spending minutes producing hashes nobody can trust. `--clean-fixtures`
 removes them first; `--allow-dirty-fixtures` sweeps anyway and is only for
 deliberate experiments, since its hashes are not comparable to the committed
-baseline. Drifted checkouts are never auto-repaired — the tool prints the direct
-`fixture-fetch.ts` hydration command and stops, because silently re-hydrating
-a fixture would change what the corpus measures.
+baseline. Drifted submodules are never auto-repaired — the tool prints the
+`git submodule update` line and stops, because silently re-hydrating a
+fixture would change what the corpus measures.
 
 Both tools spawn `tools/support/compat/fixtures/tool-matrix-report.ts` across all shards
 (4 parallel shard processes by default; the harness is serial inside a
@@ -247,8 +247,8 @@ Evidence recorded before re-recording (TS-11: investigate, never average):
   on all 568 rows), so phase-1 work contributes zero drift;
 - one sweep from clean fixtures leaves 142 fixture projects with a
   materialized `node_modules` (dirty submodule worktrees) — corpus runs
-  must start from clean fixtures (every direct checkout at its manifest pin,
-  no `node_modules`) for reproducible hashes; a runner-side contamination
+  must start from clean fixtures (`git submodule status` all-clean, no
+  `node_modules`) for reproducible hashes; a runner-side contamination
   guard is filed as follow-up work.
 
 This section's baseline (568 rows at `d96852a18` + this branch) blesses

@@ -1,5 +1,6 @@
 import { readAutomationPrograms } from "./support/automation-source.ts";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 
 import { UPSTREAM } from "../../tools/benchmarks/scripts/vue-benchmarks-replay-core.ts";
@@ -12,14 +13,21 @@ import manifest from "../_fixtures/vue-benchmarks-upstream.json" with { type: "j
 
 const fixture = "tests/_fixtures/_git/vue-benchmarks";
 const revision = "5489aee433cd1054b9d72973457498544da7c467";
+const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
-void test("benchmark inputs are a manifest-pinned upstream checkout with preserved license custody", () => {
+void test("benchmark inputs are a real upstream gitlink with preserved license custody", () => {
   assert.equal(manifest.schema, "vize.benchmarkFixture");
   assert.equal(manifest.version, 1);
   assert.equal(manifest.trackingIssue, 7856);
   assert.equal(manifest.fixturePath, fixture);
   assert.equal(manifest.repository, "https://github.com/pikax/vue-benchmarks");
   assert.equal(manifest.revision, revision);
+  assert.equal(git("ls-files", "--stage", "--", fixture), `160000 ${revision} 0\t${fixture}`);
+  const section = `submodule.${fixture}`;
+  assert.equal(git("config", "-f", ".gitmodules", "--get", `${section}.path`), fixture);
+  assert.equal(git("config", "-f", ".gitmodules", "--get", `${section}.url`), manifest.repository);
+  assert.equal(git("config", "-f", ".gitmodules", "--get", `${section}.shallow`), "true");
+  assert.equal(git("config", "-f", ".gitmodules", "--get", `${section}.update`), "none");
   assert.deepEqual(manifest.license, {
     spdx: "MIT",
     files: [

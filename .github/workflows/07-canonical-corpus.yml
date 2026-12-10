@@ -13,7 +13,6 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  VIZE_FIXTURE_OBJECT_CACHE: ${{ github.workspace }}/.cache/canonical-fixture-objects
 jobs:
   canonical-observers:
     name: canonical observer (${{ matrix.observer }})
@@ -22,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 3
-      matrix: { observer: [ dom, ssr-pug, reach ] }
+      matrix: { observer: [dom, ssr-pug, reach] }
     env:
       VIZE_CI_FILES: "${{ github.workspace }}/tools/ci/workflows/07-canonical-corpus/scripts"
       VIZE_DAVINCI_DOM_CORPUS_MODE: ${{ inputs.davinci_dom_corpus_mode || 'enforce' }}
@@ -57,14 +56,14 @@ jobs:
         if: ${{ steps.corpus-plan.outputs.cache-trusted != 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
         with:
-          path: .cache/canonical-fixture-objects
+          path: .git/modules/tests/_fixtures/_git
           key: ${{ steps.corpus-plan.outputs.cache-key }}
           restore-keys: ${{ steps.corpus-plan.outputs.cache-restore-key }}
       - name: Cache immutable trusted fixture objects
         if: ${{ steps.corpus-plan.outputs.cache-trusted == 'true' }}
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
         with:
-          path: .cache/canonical-fixture-objects
+          path: .git/modules/tests/_fixtures/_git
           key: ${{ steps.corpus-plan.outputs.cache-key }}
           restore-keys: ${{ steps.corpus-plan.outputs.cache-restore-key }}
       - name: Select and hydrate full fixture corpus

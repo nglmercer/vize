@@ -2,7 +2,9 @@
 
 use vize_croquis::croquis::ComponentUsage;
 
+use super::super::component_event_navigation::append_checked_listener_keys;
 use super::super::component_ref_props::append_ref_callback_helper;
+use super::super::context::ComponentPropsContext;
 use super::is_inline_callback_prop;
 use crate::virtual_ts::helpers::is_component_aria_prop_name;
 
@@ -53,13 +55,33 @@ fn append_hoisted_component_check_policy(
 /// Vue public props are package-relative types. Keep these aliases in each
 /// generated module so workspace packages resolve their own Vue installation
 /// and `ComponentCustomProps` augmentation instead of the batch helper's.
+///
+/// The public attrs are an intersection, not an interface: a check tail joins
+/// them into a fresh intersection, which TypeScript prints member by member as
+/// `VNodeProps & AllowedComponentProps & ComponentCustomProps`, as vue-tsc does.
+/// An interface would print its generated name instead.
+///
+/// A `vue` that lacks one of these types resolves it to an error type, which
+/// would turn the whole intersection, and every props check it joins, into
+/// `any`. Such a member contributes `{}` instead, as an interface ignores an
+/// unresolved base. The probe wraps the member in an object: a conditional
+/// whose check type is itself the error type resolves to the error type, and
+/// a tuple wrapper would resolve every array member for each probe.
 fn append_vue_public_component_attrs(ts: &mut crate::virtual_ts::TextBuf) {
     ts.push_str("  type $VueVNodeProps = import('vue').VNodeProps;\n");
     ts.push_str("  type $VueAllowedComponentProps = import('vue').AllowedComponentProps;\n");
     ts.push_str("  type $VueComponentCustomProps = import('vue').ComponentCustomProps;\n");
     ts.push_str(
-        "  interface $PublicComponentAttrs extends $VueVNodeProps, $VueAllowedComponentProps, $VueComponentCustomProps {}\n",
+        "  type $PublicComponentAttrs = ({ v: $VueVNodeProps } extends { v: { readonly __vizeUnresolved: true } } ? {} : $VueVNodeProps) & ({ v: $VueAllowedComponentProps } extends { v: { readonly __vizeUnresolved: true } } ? {} : $VueAllowedComponentProps) & ({ v: $VueComponentCustomProps } extends { v: { readonly __vizeUnresolved: true } } ? {} : $VueComponentCustomProps);\n",
     );
+}
+
+/// Whether some usage checks its listener names against the event surface.
+fn checks_listener_keys(usages: &[(usize, &ComponentUsage)], check_unknown_events: bool) -> bool {
+    check_unknown_events
+        && usages.iter().any(|(_, usage)| {
+            super::super::component_event_navigation::has_event_name_checks(usage)
+        })
 }
 
 /// The shared type helpers every per-usage prop check resolves through, emitted
@@ -68,34 +90,29 @@ fn append_vue_public_component_attrs(ts: &mut crate::virtual_ts::TextBuf) {
 pub(in crate::virtual_ts::scope) fn append_prop_check_helpers(
     ts: &mut crate::virtual_ts::TextBuf,
     usages: &[(usize, &ComponentUsage)],
-    check_unknown_props: bool,
-    check_unknown_events: bool,
-    check_unknown_fallthrough_props: bool,
-    strict_component_attrs: bool,
-    (typed_fallthrough_values, hoist_shared_preamble): (bool, bool),
+    ctx: &ComponentPropsContext<'_, '_>,
 ) {
-    if !crate::virtual_ts::generated_names::rewrites_lib_text() {
+    let write = |ts: &mut crate::virtual_ts::TextBuf| {
         append_prop_check_helpers_text(
             ts,
             usages,
-            check_unknown_props,
-            check_unknown_events,
-            check_unknown_fallthrough_props,
-            strict_component_attrs,
-            (typed_fallthrough_values, hoist_shared_preamble),
+            ctx.check_unknown_props,
+            ctx.check_unknown_events,
+            ctx.check_unknown_fallthrough_props,
+            ctx.strict_component_attrs,
+            (
+                ctx.typed_fallthrough_values,
+                ctx.hoist_shared_preamble,
+                ctx.fallthrough_listener_events,
+            ),
         );
+    };
+    if !crate::virtual_ts::generated_names::rewrites_lib_text() {
+        write(ts);
         return;
     }
     let mut helpers = crate::virtual_ts::TextBuf::default();
-    append_prop_check_helpers_text(
-        &mut helpers,
-        usages,
-        check_unknown_props,
-        check_unknown_events,
-        check_unknown_fallthrough_props,
-        strict_component_attrs,
-        (typed_fallthrough_values, hoist_shared_preamble),
-    );
+    write(&mut helpers);
     crate::virtual_ts::generated_names::push_lib_text(ts, &helpers);
 }
 
@@ -106,7 +123,11 @@ fn append_prop_check_helpers_text(
     check_unknown_events: bool,
     check_unknown_fallthrough_props: bool,
     strict_component_attrs: bool,
-    (typed_fallthrough_values, hoist_shared_preamble): (bool, bool),
+    (typed_fallthrough_values, hoist_shared_preamble, fallthrough_listener_events): (
+        bool,
+        bool,
+        bool,
+    ),
 ) {
     let needs_aria_prop_value = usages.iter().any(|(_, usage)| {
         usage
@@ -149,6 +170,9 @@ fn append_prop_check_helpers_text(
         ts.push_str(
             "  type $ComponentNavigationProps<P> = $IsAny<P> extends true ? Record<string, unknown> : unknown extends P ? {} : P;\n",
         );
+        if checks_listener_keys(usages, check_unknown_events) {
+            append_checked_listener_keys(ts, true, fallthrough_listener_events);
+        }
         append_ref_callback_helper(ts, usages, true);
         return;
     }
@@ -231,7 +255,6 @@ fn append_prop_check_helpers_text(
             "  type $ComponentCheckTail<C> = $IsGeneratedComponent<C> extends true ? $PublicComponentAttrs & Record<string, unknown> : Record<string, unknown>;\n",
         );
     }
-    ts.push_str("  type $ComponentCheckProps<P, T> = { readonly [K in keyof P]: P[K] } & T;\n");
     // Abstract component constructors carry the same instance props as concrete
     // constructors. Only an authored `any` instance has no prop contract; keep
     // typed instances closed rather than opening every constructor's attrs.
@@ -288,14 +311,11 @@ fn append_prop_check_helpers_text(
             "  type $ComponentEvents<C> = C extends { __vizeRawEmits?: infer __R; __vizeEventMap?: infer __E } ? [keyof NonNullable<__R>] extends [never] ? NonNullable<__E> : NonNullable<__R> & $KebabEventAliases<NonNullable<__R>> : { [K in keyof (C extends { new (...args: any[]): { $props: infer __P } } ? __P : C extends (props: infer __P, ...args: any[]) => any ? __P : {}) & string as $EventName<K>]: (C extends { new (...args: any[]): { $props: infer __P } } ? __P : C extends (props: infer __P, ...args: any[]) => any ? __P : {})[K] };\n",
         );
     }
-    if check_unknown_events
-        && usages.iter().any(|(_, usage)| {
-            super::super::component_event_navigation::has_event_name_checks(usage)
-        })
-    {
+    if checks_listener_keys(usages, check_unknown_events) {
         ts.push_str(
             "  type $ComponentListenerKeys<C> = keyof $ComponentEvents<C> extends infer __K ? { [K in __K & string as `on${Capitalize<$ComponentAttrCamel<K>>}`]?: unknown } : never;\n",
         );
+        append_checked_listener_keys(ts, false, fallthrough_listener_events);
     }
     // A generic SFC compiled by vue-tsc (a library such as reka-ui) is a
     // function returning `VNode & { __ctx?: ... }`. Extracting its props
@@ -311,11 +331,17 @@ fn append_prop_check_helpers_text(
     // keeps C's generic signature, so inference and per-prop value errors are
     // unchanged, and intersects the parameters into `Props<X> & T`, the type a
     // declaration with the term already has. Strict files call `C` itself.
+    //
+    // The checked parameter is spelled inline rather than through an alias:
+    // TypeScript prints an alias instantiation by its name and arguments, so
+    // a missing or excess prop would name generated aliases. Inline, the
+    // mapped props print as `{ readonly count: number; }` and the message
+    // reads in the child's own terms, as vue-tsc's does.
     ts.push_str(
         "  type $IsLibraryGenericExport<C> = C extends { __vizeCheck: any } | { readonly __vizeComponentMarker: true } ? false : C extends (...args: any[]) => infer __R ? 0 extends (1 & __R) ? false : '__ctx' extends keyof __R ? true : false : false;\n",
     );
     ts.push_str(
-        "  type $PropChecker<C, P, T = $ComponentCheckTail<C>> = $IsAny<C> extends true ? (props: { readonly [K in keyof P]: P[K] } & Record<string, unknown>) => void : C extends { __vizeCheck: infer __F } ? $IsAny<__F> extends true ? (props: $ComponentCheckProps<P, T>) => void : unknown extends __F ? (props: $ComponentCheckProps<P, T>) => void : __F extends (...args: any[]) => any ? __F : (props: $ComponentCheckProps<P, T>) => void : $IsLibraryGenericExport<C> extends true ? [keyof { [K in keyof T as string extends K ? never : K]: 0 }] extends [never] ? C | ((props: T) => void) : C : (props: $ComponentCheckProps<P, T>) => void;\n",
+        "  type $PropChecker<C, P, T = $ComponentCheckTail<C>> = $IsAny<C> extends true ? (props: { readonly [K in keyof P]: P[K] } & Record<string, unknown>) => void : C extends { __vizeCheck: infer __F } ? $IsAny<__F> extends true ? (props: { readonly [K in keyof P]: P[K] } & T) => void : unknown extends __F ? (props: { readonly [K in keyof P]: P[K] } & T) => void : __F extends (...args: any[]) => any ? __F : (props: { readonly [K in keyof P]: P[K] } & T) => void : $IsLibraryGenericExport<C> extends true ? [keyof { [K in keyof T as string extends K ? never : K]: 0 }] extends [never] ? C | ((props: T) => void) : C : (props: { readonly [K in keyof P]: P[K] } & T) => void;\n",
     );
     ts.push_str(
         "  type $PropValue<P, K extends PropertyKey, F = unknown, __V = P extends unknown ? (K extends keyof P ? P[K] : never) : never> = [__V] extends [never] ? F : __V;\n",

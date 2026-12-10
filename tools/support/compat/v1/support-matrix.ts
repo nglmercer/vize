@@ -862,7 +862,7 @@ export function buildV1SupportMatrix(root = process.cwd()) {
     })),
     identityContracts: {
       source: ["github.sha", "git rev-parse HEAD"],
-      fixture: ["sha256", "pinned fixture revision"],
+      fixture: ["sha256", "git submodule revision"],
       dependency: ["pnpm-lock.yaml", "frozen lockfile", "packed tarball sha256"],
       runtime: ["runtime version", "runner OS", "architecture", "libc", "filesystem"],
       binary: ["native build token", "server sha256", "package version", "target triple"],

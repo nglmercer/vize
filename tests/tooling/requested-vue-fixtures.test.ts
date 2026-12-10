@@ -11,7 +11,6 @@ interface FixtureProject {
   id: string;
   fixturePath: string;
   repository: string;
-  revision: string;
   license: { spdx: string; files: string[] };
 }
 
@@ -148,6 +147,8 @@ const requestedFixtures = [
 
 test("requested classic and production fixtures stay pinned and licensed", () => {
   const registry = JSON.parse(fs.readFileSync(registryPath, "utf8")) as FixtureRegistry;
+  const gitmodules = fs.readFileSync(path.join(root, ".gitmodules"), "utf8");
+
   for (const [id, repository, spdx] of requestedFixtures) {
     const fixturePath = `tests/_fixtures/_git/${id}`;
     const project = registry.projects.find((candidate) => candidate.id === id);
@@ -156,6 +157,12 @@ test("requested classic and production fixtures stay pinned and licensed", () =>
     assert.equal(project.repository, repository);
     assert.equal(project.license.spdx, spdx);
 
-    assert.match(project.revision, /^[0-9a-f]{40}$/);
+    const section = [
+      `[submodule "${fixturePath}"]`,
+      `\tpath = ${fixturePath}`,
+      `\turl = ${repository}`,
+      "\tshallow = true",
+    ].join("\n");
+    assert.ok(gitmodules.includes(section), `${id} should stay shallow in CI`);
   }
 });

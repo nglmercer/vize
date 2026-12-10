@@ -20,7 +20,17 @@ void test("n8n fixture pins licensed master separately from adoption requirement
   assert.deepEqual(project.vueGlobs, ["packages/**/*.vue"]);
   assert.deepEqual(project.coverage, registry.requiredToolCoverage);
   assert.deepEqual(project.license.files, ["LICENSE.md", "LICENSE_EE.md"]);
-  assert.match(project.revision, /^[0-9a-f]{40}$/);
+  const gitlink = execFileSync("git", ["ls-files", "--stage", project.fixturePath], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(gitlink, `160000 ${project.revision} 0\t${project.fixturePath}\n`);
+  const shallow = execFileSync(
+    "git",
+    ["config", "-f", ".gitmodules", "--get", `submodule.${project.fixturePath}.shallow`],
+    { cwd: root, encoding: "utf8" },
+  );
+  assert.equal(shallow, "true\n");
 });
 
 void test("n8n acceptance retains its complete custom rules and scoped overrides", () => {

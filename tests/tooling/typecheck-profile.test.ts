@@ -288,17 +288,18 @@ void test("perf stat CSV, corpus submodules and id selection", () => {
   assert.equal(stat["cache-misses"]?.value, 7);
   // perf 6.17 writes tool time events as unitless nanoseconds.
   assert.deepEqual(stat.duration_time, { value: 1456.903608, unit: "msec" });
-  const fixturePaths = ["tests/_fixtures/_git/misskey", "tests/_fixtures/_git/n8n"];
+  const gitmodules =
+    '[submodule "a"]\n\tpath = tests/_fixtures/_git/misskey\n[submodule "b"]\n\tpath = tests/_fixtures/_git/n8n\n';
   assert.deepEqual(
     corpusSubmodules(
       [{ id: "n8n", source: "tests/_fixtures/_git/n8n/packages/frontend/editor-ui" }],
-      fixturePaths,
+      gitmodules,
     ),
     ["tests/_fixtures/_git/n8n"],
   );
   assert.throws(
-    () => corpusSubmodules([{ id: "x", source: "tests/x" }], fixturePaths),
-    /no pinned fixture/u,
+    () => corpusSubmodules([{ id: "x", source: "tests/x" }], gitmodules),
+    /no submodule/u,
   );
   const all = [{ id: "misskey" }, { id: "n8n" }];
   assert.deepEqual(selectIds(all, "n8n", "corpus"), [{ id: "n8n" }]);

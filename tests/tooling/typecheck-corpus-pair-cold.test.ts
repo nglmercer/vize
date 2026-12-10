@@ -50,11 +50,8 @@ void test("the pair checks four pinned corpora cold and plants every one", () =>
     // No run reads or writes a tsbuildinfo.
     assert.equal(corpus.tsconfig.compilerOptions.incremental, false, corpus.id);
   }
-  const registry = JSON.parse(
-    readFileSync(join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"), "utf8"),
-  ) as { projects: Array<{ fixturePath: string }> };
-  const fixturePaths = new Set(registry.projects.map((project) => project.fixturePath));
-  for (const corpus of CORPORA) assert.ok(fixturePaths.has(corpus.submodule), corpus.id);
+  const gitmodules = readFileSync(join(root, ".gitmodules"), "utf8");
+  for (const corpus of CORPORA) assert.ok(gitmodules.includes(`path = ${corpus.submodule}\n`));
   assert.deepEqual(
     selectCorpora("").map((corpus) => corpus.id),
     CORPORA.map((corpus) => corpus.id),
@@ -143,8 +140,8 @@ void test(
     assert.equal(result.status, 0);
     const tree = sampler.take("sampled");
     assert.ok(tree, "no record for the tagged tree");
-    // Linux comm is 15 bytes, so Node 24 may appear as the truncated "node-MainThread".
-    assert.ok(["node", "MainThread", "node-MainThread"].includes(tree.hostName), tree.hostName);
+    // Node 24 names its main thread, and so /proc/<pid>/status, "MainThread".
+    assert.ok(["node", "MainThread"].includes(tree.hostName), tree.hostName);
     assert.equal(tree.mappers, 1);
     assert.ok(tree.mapperKb > 64 * 1024, `child peak ${tree.mapperKb} kB`);
     assert.ok(tree.treePeakKb >= tree.mapperKb, `tree ${tree.treePeakKb} kB`);

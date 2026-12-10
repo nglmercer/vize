@@ -45,7 +45,7 @@ export const repoRoot = path.resolve(
 
 // The P0-13 pilot corpus shard: three small MIT-licensed projects from the
 // pinned corpus (tests/_fixtures/vue-ecosystem-fixtures.json). Hydrate with:
-//   node tools/support/compat/fixtures/fixture-fetch.ts fetch --fixtures <id>
+//   git submodule update --init --checkout --depth 1 -- tests/_fixtures/_git/<id>
 export const CORPUS_SHARD = ["splitpanes", "layoutit-grid", "cssgridgenerator"];
 
 export function shardProjectDir(id: string): string {

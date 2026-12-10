@@ -1,10 +1,10 @@
-//! Pure fixture-inventory parsing and reconciliation.
+//! Pure submodule-inventory parsing and reconciliation.
 //!
-//! The canonical differential corpus is a tree of manifest-pinned checkouts;
-//! a sweep over a partially hydrated tree must fail closed instead of being
-//! reported as closure evidence. The parsers consume the deterministic index
-//! and status encodings produced by the canonical inventory probe so every
-//! rejection class can be pinned synthetically without a real repository.
+//! The canonical differential corpus is a tree of mode-160000 gitlinks; a
+//! sweep over a partially hydrated tree must fail closed instead of being
+//! reported as closure evidence. The parsers here consume the raw output of
+//! `git ls-files --stage -z` and `git submodule status` so every rejection
+//! class can be pinned synthetically without a real repository.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,7 +32,7 @@ pub enum InventoryError {
     UnknownMarker { marker: char, path: CompactString },
     /// Indexed submodules whose worktrees are not hydrated.
     #[error(
-        "differential corpus is not closure evidence: {missing} of {indexed} indexed fixture submodules are missing (unhydrated); first missing `{first}`; hydrate with `node tools/support/compat/fixtures/fixture-fetch.ts fetch`"
+        "differential corpus is not closure evidence: {missing} of {indexed} indexed fixture submodules are missing (unhydrated); first missing `{first}`; hydrate with `git submodule update --init --checkout`"
     )]
     Missing {
         missing: usize,

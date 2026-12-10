@@ -1,12 +1,11 @@
 import { spawn, spawnSync, type SpawnSyncOptionsWithStringEncoding } from "node:child_process";
-import { createWriteStream, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { appendFile } from "node:fs/promises";
-import { resolve, join } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expectedComparisonCount } from "../davinci/lib/corpus-baseline-artifact.ts";
 import { loadManifest } from "../davinci/lib/corpus-baseline-contract.ts";
-import { readPinnedFixtures } from "./fixture-fetch.ts";
 
 export const artifactDir = "real-project-davinci-dom-corpus";
 export const corpusRoot = "tests/_fixtures/_git";
@@ -20,7 +19,6 @@ type RunOptions = Omit<SpawnSyncOptionsWithStringEncoding, "encoding">;
 interface CorpusCommandOptions {
   readonly artifact?: string;
   readonly runCommand?: RunCommand;
-  readonly root?: string;
 }
 
 interface CorpusEvidence {
@@ -89,14 +87,8 @@ export function parseFixtureGitlinks(indexOutput: string): string[] {
     .sort((left, right) => left.localeCompare(right));
 }
 
-function canonicalFixtureRows(root = process.cwd()) {
-  return readPinnedFixtures(root)
-    .filter((fixture) => fixture.fixturePath.startsWith(`${corpusRoot}/`))
-    .sort((left, right) => left.fixturePath.localeCompare(right.fixturePath));
-}
-
-function selectedGitlinks(root = process.cwd()): string[] {
-  return canonicalFixtureRows(root).map((fixture) => fixture.fixturePath);
+function selectedGitlinks(runCommand: RunCommand): string[] {
+  return parseFixtureGitlinks(runCommand("git", ["ls-files", "--stage", "--", corpusRoot]));
 }
 
 export function verdictFor(outcome: string, mode: string): string {
@@ -250,69 +242,85 @@ export function validateCorpusEvidence(artifact = artifactDir): CorpusValidation
   };
 }
 
-function directStatusEvidence(
-  rows: readonly { fixturePath: string; revision: string }[],
-  runCommand: RunCommand,
-): string {
-  return rows
-    .map((fixture) => {
-      let head = "";
-      try {
-        head = runCommand("git", ["-C", fixture.fixturePath, "rev-parse", "HEAD"]).trim();
-      } catch {
-        head = "";
-      }
-      if (!/^[0-9a-f]{40}$/u.test(head)) {
-        return `-${fixture.revision} ${fixture.fixturePath}`;
-      }
-      return `${head === fixture.revision ? " " : "+"}${head} ${fixture.fixturePath}`;
-    })
-    .join("\n")
-    .concat("\n");
+function hydrateFixtureSerially(fixturePath: string, runCommand: RunCommand): void {
+  try {
+    runCommand("git", [
+      "submodule",
+      "update",
+      "--init",
+      "--checkout",
+      "--depth",
+      "1",
+      "--jobs",
+      "1",
+      "--",
+      fixturePath,
+    ]);
+  } catch (error) {
+    console.warn(
+      `::warning title=Davinci corpus hydrate full fallback::${fixturePath}: ${errorMessage(
+        error,
+      )}`,
+    );
+    runCommand("git", [
+      "submodule",
+      "update",
+      "--init",
+      "--checkout",
+      "--force",
+      "--",
+      fixturePath,
+    ]);
+  }
 }
 
 export function hydrateCorpus({
   artifact = artifactDir,
   runCommand = run,
-  root = process.cwd(),
 }: CorpusCommandOptions = {}): number {
   mkdirSync(artifact, { recursive: true });
-  const rows = canonicalFixtureRows(root);
-  const fixturePaths = rows.map((fixture) => fixture.fixturePath);
+  const fixturePaths = selectedGitlinks(runCommand);
   if (fixturePaths.length !== expectedGitlinks) {
     console.error(
-      `::error title=Unexpected fixture inventory::expected ${expectedGitlinks}, got ${fixturePaths.length}`,
+      `::error title=Unexpected fixture gitlinks::expected ${expectedGitlinks}, got ${fixturePaths.length}`,
     );
     return 1;
   }
   writeFileSync(`${artifact}/selected-gitlinks.txt`, `${fixturePaths.join("\n")}\n`);
-  runCommand("node", [
-    "tools/support/compat/fixtures/fixture-fetch.ts",
-    "fetch",
-    "--jobs",
-    "32",
-    "--fixtures",
-    fixturePaths.join(","),
-  ]);
-  writeFileSync(`${artifact}/submodule-status.txt`, directStatusEvidence(rows, runCommand));
+  try {
+    runCommand("git", [
+      "submodule",
+      "update",
+      "--init",
+      "--checkout",
+      "--depth",
+      "1",
+      "--jobs",
+      "32",
+      "--",
+      ...fixturePaths,
+    ]);
+  } catch (error) {
+    console.warn(`::warning title=Davinci corpus hydrate serial fallback::${errorMessage(error)}`);
+    for (const fixturePath of fixturePaths) {
+      hydrateFixtureSerially(fixturePath, runCommand);
+    }
+  }
+  const status = runCommand("git", ["submodule", "status", "--", corpusRoot]);
+  writeFileSync(`${artifact}/submodule-status.txt`, status);
   return 0;
 }
 
 export function dehydrateCorpus({
   artifact = artifactDir,
-  root = process.cwd(),
+  runCommand = run,
 }: CorpusCommandOptions = {}): number {
   const fixturePaths = readOptional(`${artifact}/selected-gitlinks.txt`)
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
   if (fixturePaths.length === 0) return 0;
-  for (const fixturePath of fixturePaths) {
-    if (!fixturePath.startsWith(`${corpusRoot}/`) || fixturePath.includes("..")) {
-      throw new Error(`unsafe canonical fixture path: ${fixturePath}`);
-    }
-    rmSync(join(root, fixturePath), { recursive: true, force: true });
-  }
+  runCommand("git", ["submodule", "deinit", "--force", "--", ...fixturePaths]);
   return 0;
 }
 

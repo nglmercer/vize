@@ -3,16 +3,14 @@
 name: Canonical corpus objects
 # Seeds the immutable fixture object cache that the PR and queue canonical
 # observers restore. Only trusted default-branch runs write it; pull requests
-# and merge groups only read it (exact pins first, then the same manifest
-# repository-set prefix) and still verify every checked-out byte against the
-# pinned fixture commits.
+# and merge groups only read it (exact pins first, then the same .gitmodules
+# prefix) and still verify every checked-out byte against the committed tree.
 on:
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
-      - tests/_fixtures/vue-ecosystem-fixtures.json
-      - tests/_fixtures/vue-benchmarks-upstream.json
-      - tools/support/compat/fixtures/fixture-fetch.ts
+      - .gitmodules
+      - "tests/_fixtures/_git/**"
       - .github/workflows/07-canonical-corpus-objects.yml
       - tools/ci/workflows/07-canonical-corpus-objects/scripts/**
   schedule:
@@ -25,7 +23,6 @@ concurrency:
   cancel-in-progress: false
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  VIZE_FIXTURE_OBJECT_CACHE: ${{ github.workspace }}/.cache/canonical-fixture-objects
 jobs:
   seed:
     name: Seed canonical fixture objects
@@ -51,9 +48,9 @@ jobs:
         id: objects
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
         with:
-          path: .cache/canonical-fixture-objects
+          path: .git/modules/tests/_fixtures/_git
           key: ${{ steps.corpus-plan.outputs.cache-key }}
           restore-keys: ${{ steps.corpus-plan.outputs.cache-restore-key }}
       - name: Fetch pinned fixture objects
         if: ${{ steps.objects.outputs.cache-hit != 'true' }}
-        run: node tools/support/compat/fixtures/fixture-fetch.ts fetch --jobs 32
+        run: git submodule update --init --checkout --depth 1 --jobs 32 -- tests/_fixtures/_git

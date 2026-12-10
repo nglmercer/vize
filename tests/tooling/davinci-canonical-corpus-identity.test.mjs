@@ -1,23 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-  copyFileSync,
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { test } from "node:test";
 import {
   captureCorpus,
   collectFiles,
   corpusPlan,
-  manifestGitlinks,
+  parseGitlinks,
   sameCorpus,
   sha256,
   validateFiles,
@@ -25,9 +16,12 @@ import {
 import { validateObserverLog } from "../../tools/support/compat/github/canonical-corpus-observer.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const sourceRoot = fileURLToPath(new URL("../../", import.meta.url));
 const historicalFiles = 42998;
 const historicalGitlinks = 147;
+const original = execFileSync("git", ["ls-tree", "-rz", "HEAD", "--", "tests/_fixtures/_git"], {
+  encoding: "utf8",
+});
+
 await test("tracked parent drift refuses unchanged HEAD while restored source and committed growth pass", () => {
   const temporary = mkdtempSync(join(tmpdir(), "canonical-parent-source-"));
   const root = join(temporary, "root");
@@ -62,26 +56,7 @@ await test("tracked parent drift refuses unchanged HEAD while restored source an
     writeFileSync(join(fixture, "Original.vue"), "<template>unchanged authored input</template>\n");
     commit(fixture);
     const path = "tests/_fixtures/_git/original";
-    mkdirSync(join(root, "tests/_fixtures/_git"), { recursive: true });
-    run(root, "-c", "protocol.file.allow=always", "clone", "--quiet", fixture, path);
-    const writeManifests = () => {
-      const revision = run(fixture, "rev-parse", "HEAD");
-      writeFileSync(
-        join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"),
-        JSON.stringify({
-          projects: [{ id: "original", fixturePath: path, repository: fixture, revision }],
-        }),
-      );
-      writeFileSync(
-        join(root, "tests/_fixtures/vue-benchmarks-upstream.json"),
-        JSON.stringify({
-          fixturePath: path,
-          repository: fixture,
-          revision,
-        }),
-      );
-    };
-    writeManifests();
+    run(root, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", fixture, path);
     writeFileSync(join(root, "Cargo.lock"), "# authored source control\n");
     writeFileSync(join(root, "rust-toolchain.toml"), '[toolchain]\nchannel="stable"\n');
     const source = join(root, "compiler.rs");
@@ -132,33 +107,7 @@ await test("tracked parent drift refuses unchanged HEAD while restored source an
     const checkout = join(root, path);
     writeFileSync(join(checkout, "Added.vue"), "<template>committed growth</template>\n");
     commit(checkout);
-    writeFileSync(
-      join(root, "tests/_fixtures/vue-ecosystem-fixtures.json"),
-      JSON.stringify({
-        projects: [
-          {
-            id: "original",
-            fixturePath: path,
-            repository: fixture,
-            revision: run(checkout, "rev-parse", "HEAD"),
-          },
-        ],
-      }),
-    );
-    writeFileSync(
-      join(root, "tests/_fixtures/vue-benchmarks-upstream.json"),
-      JSON.stringify({
-        fixturePath: path,
-        repository: fixture,
-        revision: run(checkout, "rev-parse", "HEAD"),
-      }),
-    );
-    run(
-      root,
-      "add",
-      "tests/_fixtures/vue-ecosystem-fixtures.json",
-      "tests/_fixtures/vue-benchmarks-upstream.json",
-    );
+    run(root, "add", path);
     run(root, "commit", "--quiet", "-m", "complete committed fixture growth");
     const expanded = captureCorpus(root, { ...env, GITHUB_SHA: run(root, "rev-parse", "HEAD") });
     assert.equal(expanded.files.length, before.files.length + 1);
@@ -173,52 +122,22 @@ await test("tracked parent drift refuses unchanged HEAD while restored source an
   }
 });
 
-await test("fixture object cache is manifest-pin keyed and read-only for PR/queue sources", () => {
+await test("fixture object cache is committed-gitlink keyed and read-only for PR/queue sources", () => {
   const temporary = mkdtempSync(join(tmpdir(), "canonical-plan-"));
-  const root = join(temporary, "root");
-  const run = (cwd, ...args) =>
-    execFileSync("git", args, {
-      cwd,
-      encoding: "utf8",
-      env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
-    }).trim();
+  const sha = git("rev-parse", "HEAD");
+  const env = {
+    GITHUB_SHA: sha,
+    GITHUB_REPOSITORY: "ubugeeei-prod/vize",
+    GITHUB_REPOSITORY_ID: "99",
+    GITHUB_RUN_ID: "12",
+    GITHUB_RUN_ATTEMPT: "1",
+    GITHUB_EVENT_PATH: join(temporary, "event.json"),
+    RUNNER_OS: "Linux",
+    RUNNER_ARCH: "X64",
+    RUNNER_ENVIRONMENT: "self-hosted",
+  };
+  const repository = { id: 99, full_name: env.GITHUB_REPOSITORY, default_branch: "main" };
   try {
-    mkdirSync(join(root, "tests/_fixtures"), { recursive: true });
-    for (const file of [
-      "tests/_fixtures/vue-ecosystem-fixtures.json",
-      "tests/_fixtures/vue-benchmarks-upstream.json",
-      "Cargo.lock",
-      "rust-toolchain.toml",
-    ]) {
-      mkdirSync(dirname(join(root, file)), { recursive: true });
-      copyFileSync(join(sourceRoot, file), join(root, file));
-    }
-    run(root, "init", "--quiet");
-    run(root, "add", ".");
-    run(
-      root,
-      "-c",
-      "user.name=Source custody control",
-      "-c",
-      "user.email=fixture@example.invalid",
-      "commit",
-      "--quiet",
-      "-m",
-      "clean canonical source",
-    );
-    const sha = run(root, "rev-parse", "HEAD");
-    const env = {
-      GITHUB_SHA: sha,
-      GITHUB_REPOSITORY: "ubugeeei-prod/vize",
-      GITHUB_REPOSITORY_ID: "99",
-      GITHUB_RUN_ID: "12",
-      GITHUB_RUN_ATTEMPT: "1",
-      GITHUB_EVENT_PATH: join(temporary, "event.json"),
-      RUNNER_OS: "Linux",
-      RUNNER_ARCH: "X64",
-      RUNNER_ENVIRONMENT: "self-hosted",
-    };
-    const repository = { id: 99, full_name: env.GITHUB_REPOSITORY, default_branch: "main" };
     const cases = [
       [
         "pull_request",
@@ -240,21 +159,23 @@ await test("fixture object cache is manifest-pin keyed and read-only for PR/queu
     for (const [event, ref, payload, trusted] of cases) {
       writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify(payload));
       const context = { ...env, GITHUB_EVENT_NAME: event, GITHUB_REF: ref };
-      const plan = corpusPlan(root, context);
+      const plan = corpusPlan(process.cwd(), context);
       assert.equal(plan.cacheTrusted, trusted);
       assert.equal(plan.providerSha, event === "pull_request" ? "e".repeat(40) : sha);
       assert.equal(plan.providerRepositoryId, event === "pull_request" ? 199 : 99);
-      assert.deepEqual(plan.gitlinks, manifestGitlinks(root));
-      assert.equal(plan.tree, run(root, "rev-parse", "HEAD^{tree}"));
+      assert.deepEqual(plan.gitlinks, parseGitlinks(original));
+      assert.equal(plan.tree, git("rev-parse", "HEAD^{tree}"));
       keys.add(plan.cacheKey);
       assert.equal(plan.cacheKey, `${plan.cacheRestoreKey}${plan.gitlinksSha256}`);
       assert(plan.cacheRestoreKey.endsWith(`-${plan.repository}-${plan.modulesSha256}-`));
       assert.throws(
-        () => corpusPlan(root, { ...context, GITHUB_SHA: "b".repeat(40) }),
+        () => corpusPlan(process.cwd(), { ...context, GITHUB_SHA: "b".repeat(40) }),
         /differs from candidate/,
       );
-      assert.throws(() => corpusPlan(root, { ...context, GITHUB_RUN_ATTEMPT: "0" }));
-      assert.throws(() => corpusPlan(root, { ...context, GITHUB_REPOSITORY: "other/repo" }));
+      assert.throws(() => corpusPlan(process.cwd(), { ...context, GITHUB_RUN_ATTEMPT: "0" }));
+      assert.throws(() =>
+        corpusPlan(process.cwd(), { ...context, GITHUB_REPOSITORY: "other/repo" }),
+      );
     }
     assert.equal(keys.size, 1, "Object identity is independent of candidate/run cache outcomes");
     for (const head of [
@@ -264,7 +185,7 @@ await test("fixture object cache is manifest-pin keyed and read-only for PR/queu
     ]) {
       writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({ repository, pull_request: { head } }));
       assert.throws(() =>
-        corpusPlan(root, {
+        corpusPlan(process.cwd(), {
           ...env,
           GITHUB_EVENT_NAME: "pull_request",
           GITHUB_REF: "refs/pull/99/merge",
@@ -274,6 +195,22 @@ await test("fixture object cache is manifest-pin keyed and read-only for PR/queu
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
+});
+
+await test("committed fixture parsing refuses duplicate, conflict and foreign gitlinks", () => {
+  assert.equal(
+    parseGitlinks(original)
+      .map(({ path, sha }) => `160000 commit ${sha}\t${path}\0`)
+      .join(""),
+    original,
+  );
+  for (const value of [
+    original + original.split("\0")[0] + "\0",
+    original.replace("160000 commit", "100644 blob"),
+    original.replace("tests/_fixtures/_git/", "../outside/"),
+    original.replace(/commit [0-9a-f]{40}/, `commit ${"0".repeat(40)}`),
+  ])
+    assert.throws(() => parseGitlinks(value));
 });
 
 await test("whole Vue bytes are observed and the original corpus exclusions remain", () => {
@@ -336,7 +273,6 @@ await test("full file manifests refuse shrinkage, duplication, byte digest and p
     mutate(forged);
     assert.throws(() => validateFiles(forged, committedFiles));
   }
-  const manifestRows = manifestGitlinks(process.cwd());
   const identity = {
     schema: "vize.canonical-corpus-identity",
     version: 1,
@@ -349,8 +285,8 @@ await test("full file manifests refuse shrinkage, duplication, byte digest and p
     attempt: 1,
     repository: "ubugeeei-prod/vize",
     event: "merge_group",
-    gitlinks: manifestRows,
-    gitlinksSha256: sha256(JSON.stringify(manifestRows)),
+    gitlinks: parseGitlinks(original),
+    gitlinksSha256: sha256(original),
     modulesSha256: "d".repeat(64),
   };
   sameCorpus(identity, structuredClone(identity));

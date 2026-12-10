@@ -1,4 +1,5 @@
-import { appendFileSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 type JsonObject = { readonly [key: string]: unknown };
@@ -186,12 +187,12 @@ function dehydrateSelectedFixtureShard(reportDirectory: string): void {
     .filter(Boolean);
   if (fixtures.length === 0) return;
 
-  for (const fixture of fixtures) {
-    if (!fixture.startsWith("tests/_fixtures/_git/") || fixture.includes("..")) {
-      throw new Error(`unsafe fixture dehydration path: ${fixture}`);
-    }
-    rmSync(fixture, { recursive: true, force: true });
-  }
+  const result = spawnSync("git", ["submodule", "deinit", "--force", "--", ...fixtures], {
+    stdio: "inherit",
+  });
+  if (result.error) throw new Error(`failed to run git submodule deinit: ${result.error.message}`);
+  if (result.status !== 0)
+    throw new Error(`git submodule deinit failed with exit code ${result.status ?? 1}`);
 }
 
 function main(): number {

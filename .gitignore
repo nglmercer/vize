@@ -82,14 +82,6 @@ playground/e2e/vrt/test-results/
 playground/playwright-report/
 tests/_fixtures/_projects/_git-worktrees/
 
-# Manifest-hydrated third-party fixture checkouts
-tests/_fixtures/_git/*/
-
-# Optional upstream reference checkouts (manual clones only; not required to build)
-upstream/oxc/
-upstream/tsrs/
-upstream/typescript/
-
 # Vize local data (snapshots, cache, etc.)
 .vize/
 *.pending-snap

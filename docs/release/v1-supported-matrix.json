@@ -24687,7 +24687,7 @@
       {
         "id": "vue-lines",
         "requirement": "Vue 2.7 host and current Vue 3 SFC diagnostics remain exact.",
-        "issues": [13018],
+        "issues": [13018, 14150],
         "evidenceCandidates": [
           ".github/workflows/04-content-mapper-conformance.yml",
           "crates/vize/tests/check_vue2_vuetify_props_cli.rs"
@@ -24707,22 +24707,22 @@
           "crates/vize/tests/content_mapper_tsgo_cli/setup_local_public_types.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -24750,27 +24750,27 @@
           "crates/vize/src/commands/content_mapper/tests.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -24787,12 +24787,12 @@
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (CLI and integrations)",
             "steps": [],
             "artifact": "test-cases-rust-cli-and-integrations-1",
-            "digest": "sha256:fed6d5b962d0b0ca914e75d9b36fd97bd73f41292792f6ec0c1691bf584e1662",
+            "digest": "sha256:17c13802168d44f90a91ffaf22c387de02bb42113bcf84af63a96b11877bf5dd",
             "cases": [
               "vize commands::content_mapper::tests::transform_honors_options_api_project_option",
               "vize commands::content_mapper::tests::transform_defaults_options_api_on_for_absent_null_and_empty_options"
@@ -24811,27 +24811,27 @@
           "crates/vize/tests/content_mapper_tsgo_cli/generic_constructor_slots.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -24850,12 +24850,12 @@
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / Native runtime (canon)",
             "steps": [],
             "artifact": "test-cases-native-canon-1",
-            "digest": "sha256:11626eaed8eb192c4bb778ca625a89ea47834975ea8807954417fe15911ff321",
+            "digest": "sha256:ad852bc468215ce96ae81162af5750e4275cc277944868816ac9a32fc2fbf4cc",
             "cases": [
               "Native runtime cargo test (vize) › content_mapper_tsgo_cli::generic_component_cast_11966::standard_tsgo_accepts_generic_slots_and_emits_component_cast"
             ],
@@ -24873,27 +24873,27 @@
           "crates/vize/tests/content_mapper_tsgo_cli/replayed_pattern_duplicates.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -24910,12 +24910,12 @@
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / Native runtime (canon)",
             "steps": [],
             "artifact": "test-cases-native-canon-1",
-            "digest": "sha256:11626eaed8eb192c4bb778ca625a89ea47834975ea8807954417fe15911ff321",
+            "digest": "sha256:ad852bc468215ce96ae81162af5750e4275cc277944868816ac9a32fc2fbf4cc",
             "cases": [
               "Native runtime cargo test (vize) › content_mapper_tsgo_cli::replayed_pattern_duplicates::standard_tsgo_reports_each_replayed_pattern_diagnostic_once"
             ],
@@ -24933,10 +24933,42 @@
           "crates/vize/tests/content_mapper_tsgo_cli/reported_model_events_11390_11391.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": null,
-        "candidateRuns": [],
-        "receipts": [],
-        "qualification": "unbound"
+        "candidateSource": "7eddafbe4ba15ec468f9670189afaa17b0238bd1",
+        "candidateRuns": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48512373271,
+            "runAttempt": 1
+          }
+        ],
+        "receipts": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48512373271,
+            "runAttempt": 1,
+            "job": "exact-tsgo-project",
+            "artifact": "content-mapper-owner-48512373271-1",
+            "digest": "sha256:118db03b6ab48a9cab6d27567f4775cf28500ac1f3c83836ab6df9defb00b544",
+            "steps": ["Run standard project and declaration conformance"],
+            "cases": [],
+            "log": {
+              "command": "run-standard-project-and-declaration-conformance.sh",
+              "environment": {
+                "VIZE_TEST_CONTENT_MAPPER_TSGO": "/home/runner/_work/_temp/tsgo"
+              },
+              "cases": [
+                "content_mapper_tsgo_cli::setup_local_public_types::setup_local_emits_and_expose_types_keep_only_authored_errors",
+                "content_mapper_tsgo_cli::reported_model_events_11390_11391::original_model_event_maps_preserve_boundaries_and_payload_errors",
+                "content_mapper_tsgo_cli::dynamic_component_event_names::standard_tsgo_accepts_computed_component_event_names",
+                "content_mapper_tsgo_cli::shared_helpers_performance::open_component_event_contracts::standard_tsgo_keeps_undeclared_component_events_open",
+                "content_mapper_tsgo_cli::undeclared_component_listener::undeclared_component_listener_parameters_are_implicitly_any",
+                "content_mapper_tsgo_cli::undeclared_component_listener::undeclared_component_listener_follows_the_child_declaration",
+                "content_mapper_tsgo_cli::undeclared_component_listener::unknown_listener_follows_an_emitless_child_under_strict_templates"
+              ]
+            }
+          }
+        ],
+        "qualification": "bound"
       },
       {
         "id": "v-model",
@@ -24947,22 +24979,22 @@
           "crates/vize/tests/content_mapper_tsgo_cli/reported_model_props_11359.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -24999,10 +25031,36 @@
         "issues": [13018],
         "evidenceCandidates": ["tests/tooling/canon-css-module-contracts.test.ts"],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": null,
-        "candidateRuns": [],
-        "receipts": [],
-        "qualification": "unbound"
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
+        "candidateRuns": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1
+          }
+        ],
+        "receipts": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1,
+            "job": "exact-tsgo-project",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
+            "steps": ["Run standard project and declaration conformance"],
+            "cases": [],
+            "log": {
+              "command": "run-standard-project-and-declaration-conformance.sh",
+              "environment": {
+                "VIZE_TEST_CONTENT_MAPPER_TSGO": "/home/runner/_work/_temp/tsgo"
+              },
+              "cases": [
+                "content_mapper_tsgo_cli::project_contracts::css_modules::css_module_names_and_classes_keep_their_authored_contract"
+              ]
+            }
+          }
+        ],
+        "qualification": "bound"
       },
       {
         "id": "native-elements-events",
@@ -25013,22 +25071,22 @@
           "crates/vize/tests/lsp_component_native_events_cli.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -25056,10 +25114,36 @@
           "crates/vize/tests/check_default_imports_cli/aliased_diagnostics.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": null,
-        "candidateRuns": [],
-        "receipts": [],
-        "qualification": "unbound"
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
+        "candidateRuns": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1
+          }
+        ],
+        "receipts": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1,
+            "job": "exact-tsgo-project",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
+            "steps": ["Run standard project and declaration conformance"],
+            "cases": [],
+            "log": {
+              "command": "run-standard-project-and-declaration-conformance.sh",
+              "environment": {
+                "VIZE_TEST_CONTENT_MAPPER_TSGO": "/home/runner/_work/_temp/tsgo"
+              },
+              "cases": [
+                "content_mapper_tsgo_cli::project_contracts::aliases::path_import_and_template_aliases_resolve_through_the_project"
+              ]
+            }
+          }
+        ],
+        "qualification": "bound"
       },
       {
         "id": "package-exports",
@@ -25070,22 +25154,22 @@
           ".github/workflows/04-content-mapper-conformance.yml"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -25113,22 +25197,22 @@
           "crates/vize/src/commands/check/tsconfig_inputs/tests/reference_programs.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -25154,27 +25238,27 @@
           "crates/vize/tests/check_canon_nuxt_parity_cli.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -25190,12 +25274,12 @@
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (CLI and integrations)",
             "steps": [],
             "artifact": "test-cases-rust-cli-and-integrations-1",
-            "digest": "sha256:fed6d5b962d0b0ca914e75d9b36fd97bd73f41292792f6ec0c1691bf584e1662",
+            "digest": "sha256:17c13802168d44f90a91ffaf22c387de02bb42113bcf84af63a96b11877bf5dd",
             "cases": [
               "vize commands::content_mapper::project_tests::directly_selected_nuxt_import_manifest_can_own_vue_template_ref"
             ],
@@ -25214,22 +25298,22 @@
           "crates/vize/tests/content_mapper_tsgo_cli/incomplete_tags.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -25254,10 +25338,40 @@
         "issues": [13018],
         "evidenceCandidates": ["crates/vize/tests/content_mapper_tsgo_cli/tsx_script_syntax.rs"],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": null,
-        "candidateRuns": [],
-        "receipts": [],
-        "qualification": "unbound"
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
+        "candidateRuns": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1
+          }
+        ],
+        "receipts": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1,
+            "job": "exact-tsgo-project",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
+            "steps": ["Run standard project and declaration conformance"],
+            "cases": [],
+            "log": {
+              "command": "run-standard-project-and-declaration-conformance.sh",
+              "environment": {
+                "VIZE_TEST_CONTENT_MAPPER_TSGO": "/home/runner/_work/_temp/tsgo"
+              },
+              "cases": [
+                "content_mapper_tsgo_cli::project_contracts::jsx_scripts::jsx_and_tsx_scripts_keep_script_and_template_diagnostics",
+                "content_mapper_tsgo_cli::script_syntax_isolation::script_syntax_errors_equal_the_same_text_in_a_module",
+                "content_mapper_tsgo_cli::tsx_script_syntax::standard_tsgo_checks_ts_only_generic_arrows_and_assertions",
+                "content_mapper_tsgo_cli::tsx_required_spread_keys::standard_tsgo_checks_required_props_through_spread_and_kebab_keys",
+                "content_mapper_tsgo_cli::tsx_inline_union_spread::standard_tsgo_checks_inline_union_spreads_member_by_member"
+              ]
+            }
+          }
+        ],
+        "qualification": "bound"
       }
     ],
     "protocolFeatures": [
@@ -25269,23 +25383,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25305,23 +25419,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25341,23 +25455,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25377,23 +25491,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25413,23 +25527,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25449,23 +25563,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25485,23 +25599,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25521,23 +25635,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25557,23 +25671,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25593,23 +25707,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25629,23 +25743,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25665,23 +25779,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25701,23 +25815,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25737,23 +25851,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25773,23 +25887,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25809,23 +25923,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25845,23 +25959,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25881,23 +25995,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25917,23 +26031,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25953,23 +26067,23 @@
           "crates/vize_canon/src/batch/virtual_project/content_mapper/tests/protocol.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "9be6799ade47abf2a2e43de2dd540c8b44f8f92d",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46124973647,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (Type checker)",
             "steps": [],
             "artifact": "test-cases-rust-typechecker-1",
-            "digest": "sha256:a1b99ab89796745e8f55229f1d2a2b8462c88820560e4b5d6254feffdeb8b16c",
+            "digest": "sha256:f83a4837d828129bbe4f3eff6bf1b54fdfe1fa3e7b3a3c6c43ffa826b40e9abb",
             "cases": [
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::protocol_v1_feature_constants_match_the_pinned_upstream_shape",
               "vize_canon batch::virtual_project::content_mapper::tests::protocol::feature_masks_have_positive_and_negative_bit_oracles",
@@ -25986,7 +26100,7 @@
       {
         "id": "authored-packets-and-spans",
         "requirement": "Codes, categories, messages, files, authored spans, ordering and exit status are exact.",
-        "issues": [11655, 13018],
+        "issues": [11655, 13018, 14150],
         "evidenceCandidates": [
           "tests/tooling/content-mapper-replay.test.ts",
           "crates/vize/tests/content_mapper_tsgo_cli/unicode_prop_bindings.rs"
@@ -26000,7 +26114,7 @@
       {
         "id": "related-information",
         "requirement": "Related information retains its authored file and range without generated leakage.",
-        "issues": [13018],
+        "issues": [13018, 14150],
         "evidenceCandidates": [
           ".github/workflows/04-content-mapper-conformance.yml",
           "tests/tooling/content-mapper-admission-hosts.test.ts"
@@ -26034,10 +26148,41 @@
           "crates/vize/tests/content_mapper_tsgo_cli/semantic_compile_errors_12522.rs"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": null,
-        "candidateRuns": [],
-        "receipts": [],
-        "qualification": "unbound"
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
+        "candidateRuns": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1
+          }
+        ],
+        "receipts": [
+          {
+            "workflow": ".github/workflows/04-content-mapper-conformance.yml",
+            "runId": 48276385564,
+            "runAttempt": 1,
+            "job": "exact-tsgo-project",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
+            "steps": ["Run standard project and declaration conformance"],
+            "cases": [],
+            "log": {
+              "command": "run-standard-project-and-declaration-conformance.sh",
+              "environment": {
+                "VIZE_TEST_CONTENT_MAPPER_TSGO": "/home/runner/_work/_temp/tsgo"
+              },
+              "cases": [
+                "content_mapper_tsgo_cli::script_syntax_isolation::script_syntax_errors_equal_the_same_text_in_a_module",
+                "content_mapper_tsgo_cli::script_syntax_isolation::two_scripts_that_do_not_parse_are_both_reported",
+                "content_mapper_tsgo_cli::semantic_compile_errors_12522::a_compile_error_reports_beside_every_type_error_of_the_project",
+                "content_mapper_tsgo_cli::sfc_failure_isolation::a_failing_sfc_never_hides_an_unrelated_project_diagnostic",
+                "content_mapper_tsgo_cli::sfc_failure_isolation::an_sfc_script_syntax_error_hides_only_what_a_module_syntax_error_hides",
+                "content_mapper_tsgo_cli::directive_tables::directive_tables_keep_files_checked_and_hide_only_unmapped_scaffolding"
+              ]
+            }
+          }
+        ],
+        "qualification": "bound"
       }
     ],
     "lifecycle": [
@@ -26052,28 +26197,28 @@
           "tests/tooling/real-project-lsp-file-lifecycle.test.ts"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1
           },
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR Rust workspace products / Rust tests (CLI and integrations)",
             "steps": [],
             "artifact": "test-cases-rust-cli-and-integrations-1",
-            "digest": "sha256:fed6d5b962d0b0ca914e75d9b36fd97bd73f41292792f6ec0c1691bf584e1662",
+            "digest": "sha256:17c13802168d44f90a91ffaf22c387de02bb42113bcf84af63a96b11877bf5dd",
             "cases": [
               "vize commands::content_mapper::project_revision_tests::every_transform_belongs_to_the_last_revision_opened_before_it",
               "vize commands::content_mapper::project_tests::reopening_a_handle_replaces_its_settings",
@@ -26084,11 +26229,11 @@
           },
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": ["Run standard project and declaration conformance"],
             "cases": [],
             "log": {
@@ -26133,27 +26278,27 @@
           "npm/cli/tests/content-mapper-bun.test.ts"
         ],
         "requiredCases": ["positive", "negative", "boundary", "malformed-edit", "repair"],
-        "candidateSource": "571125939f48cfee02d11296c42ac315d5628499",
+        "candidateSource": "c6e6215128fb61301bdcd6a1cae74b2b49d71439",
         "candidateRuns": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1
           }
         ],
         "receipts": [
           {
             "workflow": ".github/workflows/04-content-mapper-conformance.yml",
-            "runId": 46268086727,
+            "runId": 48276385564,
             "runAttempt": 1,
             "job": "exact-tsgo-project",
-            "artifact": "content-mapper-owner-46268086727-1",
-            "digest": "sha256:435f1926d79ce037ce62b15cec5c35c110e24bbce63643e21ef6066d5aec37d4",
+            "artifact": "content-mapper-owner-48276385564-1",
+            "digest": "sha256:c1669414cd32261acae20aa636abc94592bd9c7f21a347b4c5b6efe3123f252b",
             "steps": [
               "Build packed Content Mapper runtime",
               "Run standard tsgo through fresh-installed package tarballs"
@@ -26163,12 +26308,12 @@
           },
           {
             "workflow": ".github/workflows/check.yml",
-            "runId": 46264227321,
+            "runId": 48276386819,
             "runAttempt": 1,
             "job": "PR source checks / PR JS packages / PR JS package tests (builders)",
             "steps": ["Test content mapper capability launch on Bun"],
             "artifact": "test-cases-js-builders-1",
-            "digest": "sha256:5cdf2102a4f0070367a91aaab72fb4379b5ac3431bf5551a35ad8f7e33796e2d",
+            "digest": "sha256:ad387f4767c75900dbb9ea03a4583f8e59a6385a74099dcf2a12d0c9f2c4646d",
             "cases": [],
             "log": {
               "command": "bun test npm/cli/tests/content-mapper-bun.test.ts",
@@ -26220,8 +26365,8 @@
       "lifecycle": 1,
       "performance": 1,
       "runtimeAndCorpus": 2,
-      "unbound": 12,
-      "bound": 32,
+      "unbound": 7,
+      "bound": 37,
       "complete": 0
     }
   },
@@ -26615,7 +26760,7 @@
   ],
   "identityContracts": {
     "source": ["github.sha", "git rev-parse HEAD"],
-    "fixture": ["sha256", "pinned fixture revision"],
+    "fixture": ["sha256", "git submodule revision"],
     "dependency": ["pnpm-lock.yaml", "frozen lockfile", "packed tarball sha256"],
     "runtime": ["runtime version", "runner OS", "architecture", "libc", "filesystem"],
     "binary": ["native build token", "server sha256", "package version", "target triple"],
