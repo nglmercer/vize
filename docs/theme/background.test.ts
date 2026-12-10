@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import test from "node:test";
 import {
+  SCRIPT_BASENAMES,
   buildDocsBackgroundScript,
   createDocsBackgroundHtml,
   docsBackgroundCanvasId,
@@ -27,4 +28,16 @@ void test("createDocsBackgroundHtml reuses the shared canvas id", () => {
     createDocsBackgroundHtml(),
     `<canvas id="${docsBackgroundCanvasId}" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;"></canvas>`,
   );
+});
+
+void test("the flat theme omits only the decorative shader bootstrap", () => {
+  const script = buildDocsBackgroundScript(themeDir, { includeVein: false });
+  const expected = SCRIPT_BASENAMES.slice(1)
+    .map((basename) => {
+      const source = readFileSync(resolve(themeDir, `${basename}.js`), "utf-8");
+      return source.startsWith(";") ? source : `;${source}`;
+    })
+    .join("\n\n");
+  assert.equal(script, expected);
+  assert.doesNotMatch(script, /THREE.WebGLRenderer|vein-canvas/);
 });

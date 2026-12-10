@@ -43,17 +43,17 @@ export function createDocsBackgroundHtml(): string {
   return `<canvas id="${docsBackgroundCanvasId}" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;"></canvas>`;
 }
 
-export function buildDocsBackgroundScript(themeDir: string): string {
+export function buildDocsBackgroundScript(themeDir: string, { includeVein = true } = {}): string {
+  const scripts = SCRIPT_BASENAMES.filter((basename) => includeVein || basename !== "vein")
+    .map((basename) => readFileSync(resolve(themeDir, `${basename}.js`), "utf-8"))
+    .map(ensureStatementBoundary)
+    .join("\n\n");
+  if (!includeVein) return scripts;
+
   const shaderDir = resolve(themeDir, "shaders");
   const vertSrc = readFileSync(resolve(shaderDir, "vein.vert"), "utf-8");
   const fragSrc = readFileSync(resolve(shaderDir, "vein.frag"), "utf-8");
-  const scripts = SCRIPT_BASENAMES.map((basename) =>
-    readFileSync(resolve(themeDir, `${basename}.js`), "utf-8"),
-  );
-
   return scripts
-    .map((script) => ensureStatementBoundary(script))
-    .join("\n\n")
     .replace(VERTEX_SHADER_PLACEHOLDER, escapeTemplateLiteral(vertSrc))
     .replace(FRAGMENT_SHADER_PLACEHOLDER, escapeTemplateLiteral(fragSrc));
 }

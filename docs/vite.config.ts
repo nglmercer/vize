@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { defineConfig } from "vite-plus";
 import { oxContent, defineTheme, defaultTheme } from "@ox-content/vite-plugin";
 import { resolvePuppeteerExecutablePath } from "./browser-path.js";
-import { buildDocsBackgroundScript, createDocsBackgroundHtml } from "./theme/background";
+import { buildDocsBackgroundScript } from "./theme/background";
 import "./theme/i18n/sitemap.js";
 
 const puppeteerExecutablePath = resolvePuppeteerExecutablePath();
@@ -14,7 +14,6 @@ if (puppeteerExecutablePath) {
 const themeDir = resolve(import.meta.dirname, "theme");
 const themeCss = [
   "style.css",
-  "shader.css",
   "navigation.css",
   "entry-layout.css",
   "benchmark-hero.css",
@@ -24,10 +23,11 @@ const themeCss = [
   "command-tabs.css",
   "i18n/locale-selector.css",
   "letter-case.css",
+  "workbench.css",
 ]
   .map((file) => readFileSync(resolve(themeDir, file), "utf-8"))
   .join("\n");
-const themeJs = buildDocsBackgroundScript(themeDir);
+const themeJs = buildDocsBackgroundScript(themeDir, { includeVein: false });
 
 const contentDir = resolve(import.meta.dirname, "content");
 const { supportedLocales } = (
@@ -160,10 +160,8 @@ export default defineConfig({
               '<link rel="preconnect" href="https://fonts.googleapis.com">',
               '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
               '<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">',
-              '<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>',
               '<script src="/initialize-theme.js"></script>',
             ].join("\n"),
-            headerAfter: createDocsBackgroundHtml(),
           },
 
           css: themeCss,
