@@ -149,12 +149,13 @@ pub fn transform_with_jsx_compatibility<'a>(
     root: &mut RootNode<'a>,
     options: TransformOptions,
     script_tables: Option<&'a ScriptTables>,
-    allow_static_v_model_arg_on_element: bool,
+    babel_vdom: bool,
     custom_element_spans: &[(u32, u32)],
     source_text: Option<&'a str>,
 ) -> std::vec::Vec<CompilerError> {
     let mut jsx_compat = JsxTransformCompat {
-        allow_static_v_model_arg_on_element,
+        allow_static_v_model_arg_on_element: babel_vdom,
+        use_babel_model_modifier_keys: babel_vdom,
         ..Default::default()
     };
     jsx_compat

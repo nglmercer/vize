@@ -78,6 +78,21 @@ pub(crate) fn model_update_event(argument: Option<&str>) -> String {
     name
 }
 
+/// Babel JSX distinguishes an explicit `modelValue` argument from the default binding.
+pub(crate) fn component_model_modifiers_key(
+    ctx: &TransformContext<'_>,
+    prop: &str,
+    has_argument: bool,
+) -> String {
+    if prop == "modelValue" && !(has_argument && ctx.jsx_compat.use_babel_model_modifier_keys) {
+        return String::from("modelModifiers");
+    }
+    let mut key = String::with_capacity(prop.len() + "Modifiers".len());
+    key.push_str(prop);
+    key.push_str("Modifiers");
+    key
+}
+
 /// Parse v-model modifiers from directive modifiers
 pub fn parse_model_modifiers(modifiers: &Vec<'_, SimpleExpressionNode<'_>>) -> VModelModifiers {
     let mut result = VModelModifiers::default();

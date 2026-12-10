@@ -14476,6 +14476,7 @@
       "id": "directives/v-model-component-arg-mods-value",
       "babelCorpusId": "directives/v_model_component_arg_mods",
       "valueMatrix": true,
+      "vdomCompat": "babel",
       "source": "const App = () => <FixtureInput v-model={[state.value, 'modelValue', ['modifier']]}/>;",
       "componentFixtures": ["FixtureInput"],
       "initial": {
@@ -14680,7 +14681,7 @@
           }
         ]
       ],
-      "expectedBabelDom": [
+      "expectedVdomDom": [
         [
           {
             "tag": "input",

@@ -130,6 +130,53 @@ fn babel_compat_component_argument_behavior_is_unchanged() {
 }
 
 #[test]
+fn babel_compat_distinguishes_explicit_model_value_modifiers() {
+    for (compat, source, key, other_key) in [
+        (
+            JsxCompatMode::Babel,
+            "const A = () => <B v-model={[v, 'modelValue', ['trim']]} />;",
+            "modelValueModifiers",
+            "modelModifiers",
+        ),
+        (
+            JsxCompatMode::Babel,
+            "const A = () => <B v-models={[[v, 'modelValue', ['trim']]]} />;",
+            "modelValueModifiers",
+            "modelModifiers",
+        ),
+        (
+            JsxCompatMode::Babel,
+            "const A = () => <B v-model={[v, ['trim']]} />;",
+            "modelModifiers",
+            "modelValueModifiers",
+        ),
+        (
+            JsxCompatMode::Native,
+            "const A = () => <B v-model={[v, 'modelValue', ['trim']]} />;",
+            "modelModifiers",
+            "modelValueModifiers",
+        ),
+    ] {
+        let bump = Allocator::new();
+        let output = compile_jsx(
+            &bump,
+            source,
+            JsxLang::Jsx,
+            &JsxCompileConfig {
+                compat,
+                ..Default::default()
+            },
+        );
+        assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+        let code = output.module_code();
+        assert!(code.contains(&format!("{key}: {{ trim: true }}")), "{code}");
+        assert!(!code.contains(&format!("{other_key}:")), "{code}");
+        assert!(code.contains("modelValue: v"), "{code}");
+        assert!(code.contains(r#""onUpdate:modelValue":"#), "{code}");
+    }
+}
+
+#[test]
 fn babel_compat_dynamic_component_argument_emits_computed_prop_keys() {
     // Babel emits `{[bar]: foo, ["onUpdate:" + bar]: $event => foo = $event}`.
     // Vize reaches the same props through its dynamic-prop path, so the

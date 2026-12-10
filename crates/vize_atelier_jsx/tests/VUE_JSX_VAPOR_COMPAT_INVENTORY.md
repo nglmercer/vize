@@ -113,7 +113,7 @@ a reviewed update to the executable verdict inventory.
 | `directives/v-model-lazy-value`                  | equivalent | value-sensitive pair agrees                                                     |
 | `directives/v-model-arg-trim-value`              | equivalent | value-sensitive pair agrees                                                     |
 | `directives/v-model-component-value`             | equivalent | value-sensitive pair agrees                                                     |
-| `directives/v-model-component-arg-mods-value`    | divergent  | value-sensitive pair records a divergence                                       |
+| `directives/v-model-component-arg-mods-value`    | equivalent | each backend preserves its reference's explicit model modifier key              |
 | `directives/v-model-component-dynamic-arg-value` | equivalent | value-sensitive pair agrees                                                     |
 | `directives/v-models-value`                      | divergent  | value-sensitive pair records a divergence                                       |
 | `directives/v-models-mods-value`                 | divergent  | value-sensitive pair records a divergence                                       |
@@ -232,14 +232,16 @@ disagree with each other, without Vize:
 - v-html, phases 3 and 4: after `NaN`, Vue's VDOM renderer keeps the stale
   markup for `null` and `undefined`. `patchElement` clears `innerHTML` only
   when the previous value is truthy. Vapor's `setHtml` clears it.
+- explicit `modelValue` argument, all phases: Babel emits `modelValueModifiers`
+  while `vue-jsx-vapor` emits `modelModifiers`.
 - child value, phase 8: `vue-jsx-vapor` stringifies the nested VNode to
   `[object Object]`, while Babel renders its DOM.
 
 Each verdict records those phases as `referenceConflicts`. The oracle still
 requires Vize Vapor to equal `vue-jsx-vapor` and Vize VDOM to equal Babel in
 every phase. It allows the two Vize backends to differ only at the recorded
-phases, and only while the references still differ there. `expectedVdomText`
-and `expectedVdomElementIdentities` pin the VDOM side of each conflict. The
+phases, and only while the references still differ there. `expectedVdomDom`, `expectedVdomText`, and
+`expectedVdomElementIdentities` pin the VDOM side of those conflicts. The
 differences are upstream's; Vize does not paper over either runtime.
 
 Every Babel row also compiles VDOM with source maps enabled. That build uses
