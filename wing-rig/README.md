@@ -20,3 +20,12 @@ distinct wing strokes, the common pivot, reduced motion,
 keyboard bypass and search focus return. There were no automated axe violations
 in 20 sampled page states and four open-search states; this is not a full audit
 or a verification of the production build.
+
+## Animated wake
+
+[Updated scroll clip](./wake/scroll.mp4) · [Four motion frames](./wake/frames.png) · [Mid-flight close view](./wake/mid-flight.png)
+
+At rest the three original lines remain intact. During each wing stroke, curved
+gusts grow in sequence, drift apart, and dissolve. They clear for the glide.
+Reduced motion restores the static logo. The new test checks both strokes,
+staggering, and the return to the original artwork (35 theme tests in total).
