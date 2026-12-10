@@ -1,0 +1,10 @@
+<svg class="docs-flight-mark" aria-hidden="true" focusable="false" viewBox="0 0 360 300">
+  <!-- The two facets derive from Vize's existing folded mark. -->
+  <g class="flight-pose">
+    <g class="flight-bob">
+      <path class="flight-wing flight-wing-left" d="M166 152 36 51 80 177 154 213Z" fill="currentColor" />
+      <path class="flight-wing flight-wing-right" opacity="0.72" d="M166 152 326 57 282 163 179 199Z" fill="currentColor" />
+      <path d="M80 177 166 152 282 163 185 205 154 253 154 213Z" fill="currentColor" />
+    </g>
+  </g>
+</svg>
