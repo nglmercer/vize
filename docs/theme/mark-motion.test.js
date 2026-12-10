@@ -10,6 +10,24 @@ const original = [...logo.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
 function mount() {
   const paths = [...original];
   const style = new Map();
+  const lines = [
+    [0, 0, 150, 4],
+    [20, 25, 100, 3],
+    [10, -25, 80, 2],
+  ].map((coords) => {
+    function element(initial) {
+      const attributes = new Map(Object.entries(initial));
+      return {
+        getAttribute: (name) => attributes.get(name),
+        setAttribute: (name, value) => attributes.set(name, value),
+        removeAttribute: (name) => attributes.delete(name),
+      };
+    }
+    const [x, y, width, height] = coords;
+    const ink = element({ x, y, width, height });
+    const wake = element({ opacity: "0" });
+    return { ink, wake, querySelector: (tag) => (tag === "rect" ? ink : wake) };
+  });
   const handlers = new Map();
   const frames = new Map();
   let nextFrame = 0;
@@ -27,11 +45,13 @@ function mount() {
           ".hero": { offsetHeight: 801 },
           ".features": { offsetHeight: 650 },
           ".docs-background-mark": {
-            querySelectorAll: () =>
-              paths.map((_, i) => ({
-                getAttribute: () => paths[i],
-                setAttribute: (_, outline) => (paths[i] = outline),
-              })),
+            querySelectorAll: (selector) =>
+              selector === "[data-trail]"
+                ? lines
+                : paths.map((_, i) => ({
+                    getAttribute: () => paths[i],
+                    setAttribute: (_, outline) => (paths[i] = outline),
+                  })),
             style: {
               setProperty: (name, value) => style.set(name, value),
               removeProperty: (name) => style.delete(name),
@@ -55,6 +75,7 @@ function mount() {
   runInNewContext(script, context);
   return {
     paths,
+    lines,
     style,
     frames,
     queueScroll(y) {
@@ -109,4 +130,28 @@ test("reduced motion resets the shape and stops scheduling frames", () => {
   assert.equal(view.frames.size, 0);
   view.queueScroll(1050);
   assert.equal(view.frames.size, 0);
+});
+
+test("three trail strokes curve and drift in sequence, then clear on the glide", () => {
+  const view = mount();
+  const read = (type, attr) => view.lines.map((line) => line[type].getAttribute(attr));
+  assert.deepEqual(read("ink", "opacity"), ["1.000", "1.000", "1.000"]);
+  const draw = (y) => {
+    view.queueScroll(y);
+    view.tick();
+  };
+  draw(255);
+  const first = read("wake", "d");
+  for (const d of first) assert.match(d, /^M.* C/);
+  assert.equal(new Set(read("wake", "opacity")).size, 3);
+  draw(315);
+  for (const [i, d] of read("wake", "d").entries()) assert.notEqual(d, first[i]);
+  draw(610);
+  assert.ok(read("wake", "opacity").every((x) => Number(x) > 0));
+  draw(1000);
+  assert.deepEqual(read("wake", "d"), [undefined, undefined, undefined]);
+  draw(610);
+  view.reduce();
+  assert.deepEqual(read("wake", "opacity"), ["0.000", "0.000", "0.000"]);
+  assert.deepEqual(read("ink", "opacity"), ["1.000", "1.000", "1.000"]);
 });

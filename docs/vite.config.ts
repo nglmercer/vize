@@ -35,9 +35,15 @@ const themeJs = [
 // Rig the two paths in the existing logo. With no transforms it renders the original artwork.
 const logo = readFileSync(resolve(import.meta.dirname, "../assets/logo.svg"), "utf-8");
 let wingIndex = 0;
+let trailIndex = 0;
 const backgroundMark = logo
   .replace("<svg ", '<svg class="docs-background-mark" aria-hidden="true" focusable="false" ')
   .replaceAll(/<path\b[^>]*\/>/g, (path) => `<g data-wing="${wingIndex++}">${path}</g>`)
+  .replaceAll(
+    /<rect\b[^>]*\/>/g,
+    (rect) =>
+      `<g data-trail="${trailIndex++}">${rect}<path fill="none" opacity="0" stroke="currentColor" stroke-linecap="round"/></g>`,
+  )
   .replaceAll('fill="#000000"', 'fill="currentColor"');
 
 const contentDir = resolve(import.meta.dirname, "content");
