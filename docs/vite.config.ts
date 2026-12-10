@@ -30,9 +30,15 @@ const themeCss = [
 const themeJs = [
   buildDocsBackgroundScript(themeDir, { includeVein: false }),
   readFileSync(resolve(themeDir, "minimal.js"), "utf-8"),
+  readFileSync(resolve(themeDir, "mark-motion.js"), "utf-8"),
 ].join("\n;\n");
-// Use the original Vize mark rather than redrawing its silhouette.
-const backgroundMark = '<div class="docs-background-mark" aria-hidden="true"></div>';
+// Rig the two paths in the existing logo. With no transforms it renders the original artwork.
+const logo = readFileSync(resolve(import.meta.dirname, "../assets/logo.svg"), "utf-8");
+let wingIndex = 0;
+const backgroundMark = logo
+  .replace("<svg ", '<svg class="docs-background-mark" aria-hidden="true" focusable="false" ')
+  .replaceAll(/<path\b[^>]*\/>/g, (path) => `<g data-wing="${wingIndex++}">${path}</g>`)
+  .replaceAll('fill="#000000"', 'fill="currentColor"');
 
 const contentDir = resolve(import.meta.dirname, "content");
 const { supportedLocales } = (

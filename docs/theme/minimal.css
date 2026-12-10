@@ -5,7 +5,7 @@
   --quiet-border: #c6c6c6;
   --quiet-ink: #171717;
   --quiet-muted: #505050;
-  --quiet-mark: #5a6b62;
+  --quiet-mark: #171717;
   --quiet-focus: #1559b0;
 }
 :root[data-theme="dark"] {
@@ -14,8 +14,12 @@
   --quiet-border: #6b6b6b;
   --quiet-ink: #f5f5f5;
   --quiet-muted: #c0c0c0;
-  --quiet-mark: #a8c5b6;
+  --quiet-mark: #d5ded9;
   --quiet-focus: #9fc8ff;
+}
+:root:not([data-theme="dark"]):has(body.entry-page) {
+  --quiet-bg: #efebe2;
+  --quiet-panel: #e8e3d9;
 }
 :root[data-theme],
 :root:not([data-theme]) {
@@ -126,11 +130,13 @@ main:focus {
   outline-offset: -3px !important;
 }
 
-/* Landing: a clear introduction and quiet links instead of cards. */
+/* Landing: a quiet first screen, with the complete documentation index below. */
 .entry-page .hero {
-  display: block !important;
+  display: flex !important;
+  align-items: center;
+  box-sizing: border-box;
   position: relative;
-  min-height: 0 !important;
+  min-height: 89svh !important;
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
@@ -151,7 +157,7 @@ main:focus {
 }
 .entry-page .hero-name {
   order: 0 !important;
-  font-size: clamp(4rem, 10vw, 7.25rem) !important;
+  font-size: clamp(4rem, 12.8vw, 11.25rem) !important;
   line-height: 0.94 !important;
   letter-spacing: -0.075em !important;
   margin: 0 0 1.15rem !important;
@@ -216,63 +222,94 @@ main:focus {
 .entry-page .hero-actions a[href$="#sfc-compile"] {
   display: none;
 }
-.entry-page .entry-content .content {
-  padding: 1.6rem 0 3rem;
-  margin-inline: 0;
+body.entry-page .features {
+  max-width: 66rem;
+  width: calc(100% - 2.5rem);
   border-block-start: 1px solid var(--quiet-border);
-  max-width: 32rem;
+  padding: clamp(2rem, 5vw, 4rem) 0 clamp(2rem, 5vw, 4rem) !important;
+}
+body.entry-page .features::before {
+  content: none;
+}
+body.entry-page .features-grid {
+  border: none !important;
+  padding-top: 0 !important;
+  gap: 0 2rem !important;
+}
+body.entry-page .feature-card {
+  min-height: 44px !important;
+  border-block-end: 1px solid var(--quiet-border) !important;
+  padding-block: 0.9rem !important;
+}
+body.entry-page .feature-title {
+  text-decoration: underline !important;
+  text-underline-offset: 0.16em;
+}
+body.entry-page .feature-details {
+  font-size: 0.94rem !important;
+}
+.docs-explore-title,
+.entry-page .content h2 {
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0 0 1.1rem;
+}
+.entry-page .content h2:not(:first-child) {
+  margin-block-start: 2.6rem;
 }
 .entry-page .entry-content {
   max-width: 66rem;
   padding-inline: 0;
   width: calc(100% - 2.5rem);
 }
-.entry-page .content h2 {
-  font-size: clamp(1.3rem, 2.4vw, 1.6rem);
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-  margin-block: 0 0.55rem;
-  padding: 0;
-  border: 0;
+.entry-page .entry-content .content {
+  padding: clamp(1.75rem, 4vw, 3.25rem) 0 4rem;
+  border-block-start: 1px solid var(--quiet-border);
 }
-.entry-page .content ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.5rem;
-  list-style: none;
-  margin: 0 0 0.8rem;
-  padding: 0;
-  font-size: 1.0625rem;
+.entry-page .content a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
-.entry-page .content li a,
-.entry-page .content > p a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+.entry-page .content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
 }
 
-/* Decorative only. Page length never amplifies the scroll movement. */
+/* The SVG appears behind the layout and never intercepts a click. */
 .docs-background-mark {
   display: none;
 }
 body.entry-page .docs-background-mark {
-  --mark-opacity: 0.17;
-  --mark-travel: clamp(0px, var(--mark-scroll, 0px) * 0.14, 72px);
   display: block;
-  position: fixed;
+  position: absolute;
   pointer-events: none;
-  top: clamp(5.25rem, 12vh, 7rem);
-  right: max(0px, calc((100% - 75rem) / 2));
-  width: min(62vw, 54rem, 116svh);
+  top: clamp(6.25rem, 20vh, 12rem);
+  right: max(0px, calc((100% - 82rem) / 2));
+  width: min(63vw, 58rem, 120svh);
+  height: auto;
   aspect-ratio: 2;
-  mask: url("/logo.svg") center / contain no-repeat;
-  background: var(--quiet-mark);
-  opacity: var(--mark-opacity);
+  color: var(--quiet-mark);
+  opacity: 0.85;
   z-index: 0;
+}
+@media (min-width: 1000px) {
+  body.entry-page .features {
+    padding-inline-end: clamp(10rem, 28vw, 19rem) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.entry-page .docs-background-mark {
+    opacity: 0.85;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   body.entry-page .docs-background-mark {
-    transform: translateY(var(--mark-travel));
+    position: fixed;
+    opacity: var(--mark-opacity, 0.85);
+    transform: translate3d(var(--mark-x, 0px), var(--mark-y, 0px), 0) scale(var(--mark-scale, 1));
+    transform-origin: 82% 48%;
   }
 }
 
@@ -366,17 +403,17 @@ body:not(.entry-page) .sidebar .nav-link[aria-current="page"] {
   .entry-page .hero-actions .hero-action-alt {
     padding-inline: 0.2rem !important;
   }
-  .entry-page .entry-content .content {
-    padding-block-start: 1.25rem;
-  }
-  .entry-page .content ul {
-    column-gap: 0.9rem;
+  .entry-page .hero {
+    min-height: 76svh !important;
+    align-items: flex-end;
   }
   body.entry-page .docs-background-mark {
-    --mark-opacity: 0.12;
-    --mark-travel: clamp(0px, var(--mark-scroll, 0px) * 0.12, 42px);
-    width: min(82vw, 20rem, 80svh);
-    right: -2.5rem;
-    top: 5.5rem;
+    opacity: var(--mark-opacity, 0.58);
+    width: min(76vw, 23rem, 88svh);
+    right: 0;
+    top: clamp(4.5rem, 12vh, 7rem);
+  }
+  .entry-page .content h2 {
+    margin-block-start: 1.75rem;
   }
 }

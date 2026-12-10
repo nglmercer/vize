@@ -149,30 +149,19 @@
       });
     }
 
-    const mark = document.querySelector(".docs-background-mark");
-    if (!mark || !home) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    let frame = 0;
-    const paint = () => {
-      frame = 0;
-      mark.style.setProperty("--mark-scroll", `${Math.max(0, window.scrollY)}px`);
-    };
-    const schedule = () => {
-      if (motion.matches && !frame) frame = requestAnimationFrame(paint);
-    };
-    const syncMotion = () => {
-      if (motion.matches) {
-        paint();
-      } else {
-        if (frame) cancelAnimationFrame(frame);
-        frame = 0;
-        mark.style.removeProperty("--mark-scroll");
+    if (home) {
+      const features = main.querySelector(".features");
+      if (features) {
+        const heading = document.createElement("h2");
+        heading.id = "docs-explore";
+        heading.className = "docs-explore-title";
+        heading.textContent =
+          { ja: "ドキュメント", "zh-CN": "探索", "pt-BR": "Explorar", fr: "Explorer" }[locale] ??
+          "Explore";
+        features.prepend(heading);
+        features.setAttribute("aria-labelledby", heading.id);
       }
-    };
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("pageshow", syncMotion);
-    motion.addEventListener("change", syncMotion);
-    syncMotion();
+    }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
   else setup();
