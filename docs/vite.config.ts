@@ -31,7 +31,8 @@ const themeJs = [
   buildDocsBackgroundScript(themeDir, { includeVein: false }),
   readFileSync(resolve(themeDir, "minimal.js"), "utf-8"),
 ].join("\n;\n");
-const flightMark = readFileSync(resolve(themeDir, "flight-mark.svg"), "utf-8");
+// Use the original Vize mark rather than redrawing its silhouette.
+const backgroundMark = '<div class="docs-background-mark" aria-hidden="true"></div>';
 
 const contentDir = resolve(import.meta.dirname, "content");
 const { supportedLocales } = (
@@ -166,7 +167,7 @@ export default defineConfig({
               '<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">',
               '<script src="/initialize-theme.js"></script>',
             ].join("\n"),
-            headerAfter: flightMark,
+            headerAfter: backgroundMark,
           },
 
           css: themeCss,

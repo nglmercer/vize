@@ -149,28 +149,28 @@
       });
     }
 
-    const mark = document.querySelector(".docs-flight-mark");
+    const mark = document.querySelector(".docs-background-mark");
     if (!mark || !home) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     let frame = 0;
     const paint = () => {
       frame = 0;
-      const distance = Math.min(
-        440,
-        Math.max(1, document.documentElement.scrollHeight - innerHeight),
-      );
-      const progress = motion.matches ? 0 : Math.min(1, Math.max(0, scrollY / distance));
-      mark.style.setProperty("--flight-progress", String(progress));
+      mark.style.setProperty("--mark-scroll", `${Math.max(0, window.scrollY)}px`);
     };
     const schedule = () => {
-      if (!motion.matches && !frame) frame = requestAnimationFrame(paint);
+      if (motion.matches && !frame) frame = requestAnimationFrame(paint);
     };
     const syncMotion = () => {
-      mark.classList.toggle("in-flight", !motion.matches);
-      paint();
+      if (motion.matches) {
+        paint();
+      } else {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        mark.style.removeProperty("--mark-scroll");
+      }
     };
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("pageshow", syncMotion);
     motion.addEventListener("change", syncMotion);
     syncMotion();
   }
