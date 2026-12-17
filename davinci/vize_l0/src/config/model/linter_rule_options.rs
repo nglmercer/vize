@@ -28,6 +28,8 @@ mod line_limits;
 mod merge;
 mod multi_word_component_names;
 mod mustache_spacing;
+mod next_tick_style;
+mod no_boolean_default;
 mod no_mutating_props;
 mod no_undefined_refs;
 mod no_use_v_if_with_v_for;
@@ -41,6 +43,7 @@ mod slot_name_casing;
 mod stable;
 mod strict_boolean;
 mod tailwind;
+mod tailwind_restrictions;
 mod template_rules;
 pub(super) mod type_aware;
 mod v_bind_style;
@@ -79,6 +82,8 @@ pub use hyphenation::HyphenationStyle;
 pub use line_limits::{MaxLinesOptions, MaxLinesPerBlockOptions};
 pub use multi_word_component_names::MultiWordComponentNamesOptions;
 pub use mustache_spacing::MustacheInterpolationSpacingStyle;
+pub use next_tick_style::NextTickStyleOption;
+pub use no_boolean_default::BooleanDefaultPolicy;
 pub use no_mutating_props::NoMutatingPropsOptions;
 pub use no_use_v_if_with_v_for::NoUseVIfWithVForOptions;
 pub use prop_name_casing::{PropNameCasingOptions, PropNameCasingStyle};
@@ -102,9 +107,13 @@ pub use tailwind::{
     TailwindEntry, TailwindLineWrappingOptions, TailwindRuleOptions, TailwindSettings,
     TailwindUnknownClassesOptions,
 };
+pub use tailwind_restrictions::{
+    TailwindClassPattern, TailwindClassRestriction, TailwindRestrictedClassesOptions,
+};
 pub use template_rules::{
-    NoDuplicateAttributesOptions, NoLoneTemplateOptions, NoMultipleTemplateRootOptions,
-    NoStaticInlineStylesOptions, NoUnusedComponentsOptions, NoVHtmlOptions, TemplateRuleOptions,
+    AttributeOrderEntry, AttributeOrderGroup, AttributeOrderOptions, NoDuplicateAttributesOptions,
+    NoLoneTemplateOptions, NoMultipleTemplateRootOptions, NoStaticInlineStylesOptions,
+    NoUnusedComponentsOptions, NoUnusedVarsOptions, NoVHtmlOptions, TemplateRuleOptions,
 };
 pub use v_bind_style::{VBindSameNameShorthand, VBindStyle, VBindStyleConfig, VBindStyleOptions};
 pub use v_on_event_hyphenation::{VOnEventHyphenationConfig, VOnEventHyphenationOptions};
@@ -160,6 +169,11 @@ pub struct ConfigLintRuleOptions {
     /// Options for `script/define-props-destructuring`.
     #[serde(rename = "script/define-props-destructuring")]
     define_props_destructuring: Option<DefinePropsDestructuringOptions>,
+    #[serde(
+        rename = "script/no-boolean-default",
+        skip_serializing_if = "Option::is_none"
+    )]
+    no_boolean_default: Option<BooleanDefaultPolicy>,
     /// Options for `script/define-macros-order`.
     #[serde(rename = "script/define-macros-order")]
     define_macros_order: Option<DefineMacrosOrderOptions>,
@@ -266,6 +280,12 @@ pub struct ConfigLintRuleOptions {
         skip_serializing_if = "Option::is_none"
     )]
     max_lines_per_block: Option<MaxLinesPerBlockOptions>,
+    #[serde(
+        rename = "vue/next-tick-style",
+        deserialize_with = "next_tick_style::present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    next_tick_style: Option<NextTickStyleOption>,
     /// Configurable Vue rules that check nothing until a project names a limit.
     #[serde(flatten)]
     configured: configured_vue::ConfiguredVueRuleOptions,
@@ -274,6 +294,11 @@ pub struct ConfigLintRuleOptions {
     template_rules: TemplateRuleOptions,
     #[serde(flatten)]
     tailwind: TailwindRuleOptions,
+    #[serde(
+        rename = "ecosystem/tailwind-no-restricted-classes",
+        skip_serializing_if = "Option::is_none"
+    )]
+    tailwind_restrictions: Option<TailwindRestrictedClassesOptions>,
     /// Options for the typescript-eslint type-aware rules.
     #[serde(flatten)]
     type_aware: type_aware::TypeAwareRuleOptions,
@@ -307,6 +332,7 @@ impl ConfigLintRuleOptions {
             && self.stable.is_empty()
             && self.define_props_destructuring.is_none()
             && self.define_macros_order.is_none()
+            && self.no_boolean_default.is_none()
             && self.component_definition_name_casing.is_none()
             && self.component_name_in_template_casing.is_none()
             && self.custom_event_name_casing.is_none()
@@ -341,9 +367,11 @@ impl ConfigLintRuleOptions {
             && self.block_lang.is_none()
             && self.max_lines.is_none()
             && self.max_lines_per_block.is_none()
+            && self.next_tick_style.is_none()
             && self.configured.is_empty()
             && self.template_rules.is_empty()
             && self.tailwind.is_empty()
+            && self.tailwind_restrictions.is_none()
             && self.type_aware.is_empty()
     }
 
@@ -415,12 +443,6 @@ impl ConfigLintRuleOptions {
         self.html_button_has_type
     }
 
-    /// Configured iteration-variable policy for `vue/no-use-v-if-with-v-for`.
-    #[inline]
-    pub fn no_use_v_if_with_v_for(&self) -> Option<NoUseVIfWithVForOptions> {
-        self.no_use_v_if_with_v_for
-    }
-
     /// Configured custom-directive exemptions.
     pub fn warn_custom_directive(&self) -> Option<&WarnCustomDirectiveOptions> {
         self.warn_custom_directive.as_ref()
@@ -464,33 +486,6 @@ impl ConfigLintRuleOptions {
     #[inline]
     pub fn mustache_interpolation_spacing(&self) -> Option<MustacheInterpolationSpacingStyle> {
         self.mustache_interpolation_spacing
-    }
-
-    /// Configured style for `vue/v-on-event-hyphenation`.
-    #[inline]
-    pub fn v_on_event_hyphenation(&self) -> Option<HyphenationStyle> {
-        self.v_on_event_hyphenation
-            .as_ref()
-            .map(VOnEventHyphenationConfig::style)
-    }
-
-    /// Configured event-name style and literal substring exemptions.
-    pub fn v_on_event_hyphenation_options(&self) -> Option<VOnEventHyphenationOptions> {
-        self.v_on_event_hyphenation
-            .as_ref()
-            .map(VOnEventHyphenationConfig::options)
-    }
-
-    /// Configured spelling for `vue/v-on-style`.
-    #[inline]
-    pub fn v_on_style(&self) -> Option<VOnStyle> {
-        self.v_on_style
-    }
-
-    /// Configured spelling policy for `vue/v-slot-style`.
-    #[inline]
-    pub fn v_slot_style(&self) -> Option<VSlotStyle> {
-        self.v_slot_style
     }
 }
 

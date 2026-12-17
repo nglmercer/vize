@@ -953,6 +953,10 @@
           },
           "additionalProperties": false
         },
+        "vue/next-tick-style": {
+          "type": "string",
+          "enum": ["promise", "callback"]
+        },
         "vue/no-restricted-block": {
           "oneOf": [
             {
@@ -2649,6 +2653,11 @@
           },
           "additionalProperties": false
         },
+        "script/no-boolean-default": {
+          "description": "Boolean prop defaults: no-default forbids every default; default-false also permits a false literal.",
+          "type": "string",
+          "enum": ["no-default", "default-false"]
+        },
         "vue/no-use-v-if-with-v-for": {
           "type": "object",
           "properties": {
@@ -2842,6 +2851,76 @@
         "musea/prefer-design-tokens": {
           "$ref": "#/definitions/MuseaPreferDesignTokensOptions"
         },
+        "vue/attribute-order": {
+          "type": "object",
+          "properties": {
+            "order": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "DEFINITION",
+                      "LIST_RENDERING",
+                      "CONDITIONALS",
+                      "RENDER_MODIFIERS",
+                      "GLOBAL",
+                      "UNIQUE",
+                      "SLOT",
+                      "TWO_WAY_BINDING",
+                      "OTHER_DIRECTIVES",
+                      "OTHER_ATTR",
+                      "ATTR_DYNAMIC",
+                      "ATTR_STATIC",
+                      "ATTR_SHORTHAND_BOOL",
+                      "EVENTS",
+                      "CONTENT"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "DEFINITION",
+                        "LIST_RENDERING",
+                        "CONDITIONALS",
+                        "RENDER_MODIFIERS",
+                        "GLOBAL",
+                        "UNIQUE",
+                        "SLOT",
+                        "TWO_WAY_BINDING",
+                        "OTHER_DIRECTIVES",
+                        "OTHER_ATTR",
+                        "ATTR_DYNAMIC",
+                        "ATTR_STATIC",
+                        "ATTR_SHORTHAND_BOOL",
+                        "EVENTS",
+                        "CONTENT"
+                      ]
+                    },
+                    "uniqueItems": true
+                  }
+                ]
+              },
+              "uniqueItems": true
+            },
+            "alphabetical": {
+              "default": false,
+              "type": "boolean"
+            },
+            "sortLineLength": {
+              "default": false,
+              "type": "boolean"
+            },
+            "ignoreVBindObject": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
         "vue/no-duplicate-attributes": {
           "type": "object",
           "properties": {
@@ -2896,11 +2975,50 @@
           },
           "additionalProperties": false
         },
+        "vue/no-unused-vars": {
+          "type": "object",
+          "properties": {
+            "ignorePattern": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
         "vue/no-v-html": {
           "type": "object",
           "properties": {
             "ignorePattern": {
               "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "ecosystem/tailwind-no-restricted-classes": {
+          "type": "object",
+          "properties": {
+            "restrict": {
+              "description": "Exact class names or regular expressions with project-specific messages; first match wins",
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "pattern": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": ["pattern"]
+                  }
+                ]
+              }
             }
           },
           "additionalProperties": false

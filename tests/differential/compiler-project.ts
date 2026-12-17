@@ -14,6 +14,8 @@ export const ALIASED_SPECIFIER_PROJECT_ROOT = "imported-props-aliased-specifier"
 export const MODULE_SCOPED_NAMES_PROJECT_ROOT = "imported-props-module-scoped-names";
 export const CYCLIC_IMPORTS_PROJECT_ROOT = "cyclic-import-snapshot-reclamation";
 export const NESTED_INDEXED_ACCESS_PROJECT_ROOT = "imported-props-nested-indexed-access";
+export const IMPORTED_REF_SLOTS_PROJECT_ROOT = "imported-ref-slots-14815";
+export const PACKAGE_INTERFACE_SLOTS_PROJECT_ROOT = "tanstack-cell-context-slots-14824";
 export const COMPILER_PROJECT_ADAPTER = "compiler-cli-ssr-project-v1";
 export const COMPILER_PROJECT_CONTRACT = "compiler-ssr-project-module-bytes-v1";
 const inputs = [
@@ -68,7 +70,7 @@ const vueDeclarationInputs = [
     "node_modules/component-library/dist/components/Navbar.vue.d.ts",
   ],
 ] as const;
-const aliasedSpecifierInputs = [
+const layoutAndTypesInputs = [
   ["Layout.vue.txt", "entry", "Layout.vue"],
   ["types.ts.txt", "dependency", "types.ts"],
 ] as const;
@@ -92,6 +94,18 @@ const cohorts = new Map<
   { inputs: readonly (readonly [string, string, string])[]; selector: string }
 >([
   [COMPILER_PROJECT_ROOT, { inputs, selector: "TypeScript paths" }],
+  [
+    "imported-props-conditional-config-13044",
+    {
+      inputs: [
+        ...conditionsInputs,
+        ["policy.package.json.txt", "dependency", "node_modules/policy/package.json"],
+        ["policy.source.json.txt", "dependency", "node_modules/policy/source.json"],
+        ["policy.tsconfig.json.txt", "dependency", "node_modules/policy/tsconfig.json"],
+      ],
+      selector: "custom conditions inherited through a conditional tsconfig export",
+    },
+  ],
   [
     CONDITIONS_PROJECT_ROOT,
     { inputs: conditionsInputs, selector: "TypeScript custom export conditions" },
@@ -132,8 +146,22 @@ const cohorts = new Map<
   [
     ALIASED_SPECIFIER_PROJECT_ROOT,
     {
-      inputs: aliasedSpecifierInputs,
+      inputs: layoutAndTypesInputs,
       selector: "a type imported under a local alias",
+    },
+  ],
+  [
+    IMPORTED_REF_SLOTS_PROJECT_ROOT,
+    {
+      inputs: layoutAndTypesInputs,
+      selector: "imported mapped slots using Ref<T>",
+    },
+  ],
+  [
+    PACKAGE_INTERFACE_SLOTS_PROJECT_ROOT,
+    {
+      inputs: layoutAndTypesInputs,
+      selector: "imported mapped slots using a package interface",
     },
   ],
   [

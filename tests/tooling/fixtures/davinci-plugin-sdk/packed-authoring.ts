@@ -23,9 +23,13 @@ import {
 import {
   PLUGIN_API_VERSION,
   PLUGIN_ENTRY,
+  defineRule,
   defineVizePlugin,
+  facts,
+  records,
   type VizePluginEntry,
 } from "@vizejs/plugin-sdk/v2";
+import { record, runRecords, testRule } from "@vizejs/plugin-sdk/testing";
 
 export const plugin = definePlugin({
   name: "packed-types",
@@ -363,22 +367,65 @@ export const designSystem = defineVizePlugin<{ strict: boolean }>({
   version: "1",
   supports: { outputs: ["vdom", "ssr"], runtimes: ["node", "bun"] },
   setup(api, options) {
-    api.lint.rule({
-      id: "no-raw-color",
-      meta: { messages: { raw: "Use {token}." }, defaultLevel: "warn", fixable: "safe" },
-      visit: ["ui.bind"],
-      demands: ["templateScopes"],
-      run(context) {
-        const node = context.nodes[0];
-        if (node && options.strict) context.report({ node, messageId: "raw", fix: node.name });
-        // @ts-expect-error message IDs are the declared message keys
-        if (node) context.report({ node, messageId: "missing" });
-      },
-    });
+    api.lint.rule(
+      defineRule({
+        id: "no-raw-color",
+        messages: { raw: "Use {token}." },
+        defaultLevel: "warn",
+        fixable: "safe",
+        facts: { scopes: facts.templateScopes },
+        visit: {
+          ui: {
+            bind(node, ctx) {
+              if (options.strict)
+                ctx.report({ node, messageId: "raw", data: { token: "$brand" }, fix: node.name });
+              // @ts-expect-error message IDs are the declared message keys
+              ctx.report({ node, messageId: "missing" });
+              // @ts-expect-error placeholders need their data
+              ctx.report({ node, messageId: "raw" });
+            },
+          },
+        },
+      }),
+    );
     api.sfc.block("design", { lang: "json" });
     api.vue.directive("track", { modifiers: { once: { optional: true, default: false } } });
   },
 });
+const strictRule = defineRule({
+  id: "strict",
+  messages: { m: "m" },
+  options: { strict: true, limit: 3 },
+  visit: { ui: { element: true } },
+});
+defineVizePlugin({
+  apiVersion: 2,
+  stability: "experimental",
+  name: "options",
+  version: "1",
+  setup(api) {
+    // Defaults type the options; they do not pin their values.
+    api.lint.rule(strictRule, { strict: false, limit: 5 });
+    // @ts-expect-error options keep their default's type
+    api.lint.rule(strictRule, { limit: "5" });
+  },
+});
+const packedRule = defineRule({
+  id: "packed",
+  messages: { raw: "Use {token}." },
+  options: { strict: true },
+  visit: { ui: { element: true } },
+});
+testRule(packedRule, {
+  options: { strict: false },
+  invalid: [
+    { code: "<template><p /></template>", errors: [{ messageId: "raw", data: { token: "x" } }] },
+  ],
+});
+// @ts-expect-error expected reports need their placeholder data
+testRule(packedRule, { invalid: [{ code: "", errors: [{ messageId: "raw" }] }] });
+// @ts-expect-error built records carry exactly their kind's fields
+void runRecords(packedRule, [record(records.ui.element, { name: "p" })]);
 designSystem({ strict: true }) satisfies VizePluginEntry;
 designSystem({ strict: true })[PLUGIN_ENTRY].apiVersion satisfies 2;
 // @ts-expect-error options are canonical data, not callbacks

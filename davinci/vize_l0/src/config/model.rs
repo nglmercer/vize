@@ -60,8 +60,8 @@ pub use linter_rule_options::type_aware::{
 };
 pub use linter_rule_options::{
     AnchorHasContentOptions, AttributeHyphenationConfig, AttributeHyphenationOptions,
-    BlockLangBlock, BlockLangNames, BlockLangOptions, CallAfterAwaitOptions, CallAfterAwaitSpec,
-    ComponentDefinitionNameCasingStyle, ComponentNameInTemplateCasingOptions,
+    BlockLangBlock, BlockLangNames, BlockLangOptions, BooleanDefaultPolicy, CallAfterAwaitOptions,
+    CallAfterAwaitSpec, ComponentDefinitionNameCasingStyle, ComponentNameInTemplateCasingOptions,
     ConfigLintRuleOptions, ConfiguredVueRuleOptions, ConsistentTypeImportsOptions,
     CustomEventNameCasing, CustomEventNameCasingOptions, DefineMacrosOrderOptions,
     DefinePropsDestructuringOptions, EnforceStyleAttributeOptions, HeadingHasContentOptions,
@@ -69,7 +69,7 @@ pub use linter_rule_options::{
     HtmlSelfClosingHtmlOptions, HtmlSelfClosingOptions, HtmlSelfClosingStyle, HyphenationStyle,
     LabelHasForOptions, LintRuleOptions, MaxLinesOptions, MaxLinesPerBlockOptions, MaxPropsOptions,
     MaxTemplateDepthOptions, MultiWordComponentNamesOptions, MuseaDesignToken,
-    MuseaPreferDesignTokensOptions, MustacheInterpolationSpacingStyle,
+    MuseaPreferDesignTokensOptions, MustacheInterpolationSpacingStyle, NextTickStyleOption,
     NoBareStringsInTemplateOptions, NoMutatingPropsOptions, NoRestrictedGlobalsOptions,
     NoRestrictedMembersOptions, NoRestrictedSyntaxOptions, NoUnusedScriptVarsOptions,
     NoUseVIfWithVForOptions, PreferConstDestructuring, PreferConstOptions, PropNameCasingOptions,
@@ -87,8 +87,12 @@ pub use linter_rule_options::{
     VSlotStyleOptions, VSlotStyleValue, VSlotUniformStyle, WarnCustomDirectiveOptions, esquery,
 };
 pub use linter_rule_options::{
-    NoDuplicateAttributesOptions, NoLoneTemplateOptions, NoMultipleTemplateRootOptions,
-    NoStaticInlineStylesOptions, NoUnusedComponentsOptions, NoVHtmlOptions, TemplateRuleOptions,
+    AttributeOrderEntry, AttributeOrderGroup, AttributeOrderOptions, NoDuplicateAttributesOptions,
+    NoLoneTemplateOptions, NoMultipleTemplateRootOptions, NoStaticInlineStylesOptions,
+    NoUnusedComponentsOptions, NoUnusedVarsOptions, NoVHtmlOptions, TemplateRuleOptions,
+};
+pub use linter_rule_options::{
+    TailwindClassPattern, TailwindClassRestriction, TailwindRestrictedClassesOptions,
 };
 pub use linter_rule_options::{
     TailwindEntry, TailwindLineWrappingOptions, TailwindRuleOptions, TailwindSettings,

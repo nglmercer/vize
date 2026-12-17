@@ -121,6 +121,7 @@ mod package_shadow_runtime;
 mod package_shadow_scope;
 mod package_source_index;
 mod passthrough;
+pub(in crate::batch) use passthrough::rewrite_external_json_import;
 mod paths;
 pub(in crate::batch) use paths::script_virtual_path;
 mod project;
@@ -274,8 +275,8 @@ pub struct VirtualProject {
 
     /// Global virtual TS options applied to every Vue file.
     virtual_ts_options: project_options::ProjectVirtualTsOptions,
-    /// Auto-import stub names the framework declares in `declare global`.
-    global_augmentation_names: FxHashSet<CompactString>,
+    /// Framework augmentation authority and the configured declaration-root order.
+    ambient_order: tsconfig_gen::AmbientOrder,
 
     /// Authored program files diagnosed in place instead of materialized.
     diagnostic_paths: FxHashSet<PathBuf>,

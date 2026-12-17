@@ -463,6 +463,48 @@
       }
     },
     {
+      "id": "linter/attribute-order-options",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "attribute-order-options",
+        "files": [
+          {
+            "path": "Attributes.vue.txt",
+            "role": "attribute-group-and-tie-input",
+            "sha256": "cd37512bd85e69c33ef9379dc2ed57360292e57622b0046c96cca9a619b29e43"
+          },
+          {
+            "path": "cases.json",
+            "role": "pinned-option-corpus",
+            "sha256": "8edb190fecdc000716eb5c4a11a491dcf2fe20652c27442b5d7c860f8e53444f"
+          },
+          {
+            "path": "eslint-plugin-vue.original.json",
+            "role": "independent-eslint-reference",
+            "sha256": "6a35f04f8c57aa66651d6be8d6a7789582992996dec1770fce7ddab45e93c6ce"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/bom-columns-12336",
       "state": "active",
       "targets": [
@@ -22084,6 +22126,48 @@
       }
     },
     {
+      "id": "linter/grouped-optional-v-model-14805/original-and-fallback-controls",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "grouped-optional-v-model-14805",
+        "files": [
+          {
+            "path": "App.vue.txt",
+            "role": "unchanged-authored-reproduction-14805",
+            "sha256": "99af64837d57afa41deb10b380ca241a2ea1ca86539407a6564de729ba62021e"
+          },
+          {
+            "path": "vite.config.ts.txt",
+            "role": "unchanged-authored-reproduction-14805",
+            "sha256": "c9048d1390b06ed40e468f9b28c32e715206c4e7698ad4cce7a9a2c070a4b2b0"
+          },
+          {
+            "path": "package.json.txt",
+            "role": "execution-metadata",
+            "sha256": "5bbbec757633dcbc268e91dd63a59bd3c09b9626ea5cedd3b6656379ed0cb643"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/id-reference-component-for",
       "state": "active",
       "targets": [
@@ -22894,6 +22978,54 @@
               "vue3-sfc",
               "html-template",
               "js"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/next-tick-style-resolution",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "next-tick-style-resolution",
+        "files": [
+          {
+            "path": "Styles.vue.txt",
+            "role": "next-tick-style-input",
+            "sha256": "e9715ffe35a7e92717b400f0711e633b6398e333af237f681fa4ce9bc351ff3f"
+          },
+          {
+            "path": "Typed.vue.txt",
+            "role": "next-tick-style-input",
+            "sha256": "70bce43fb782998441bfc6ef51a2bcfbc0872701d6dc7ce87dcb03a737362f2a"
+          },
+          {
+            "path": "cases.json",
+            "role": "pinned-option-corpus",
+            "sha256": "9b6160bda84c0fc11fd55c790dee38ff705edc6ff93b9c00717ba543b80a2a0d"
+          },
+          {
+            "path": "eslint-plugin-vue.original.json",
+            "role": "independent-eslint-reference",
+            "sha256": "047fb38fe52c9cc622c3b3a0a8344e6668673554794047d38fa6672f35dc58cb"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "js",
+              "ts"
             ],
             "selector": "linter manifest pinned authored sources"
           }
@@ -24297,6 +24429,48 @@
             "path": "corpus.json",
             "role": "reporter-exhaustive-typescript-eslint-corpus-and-packet-oracle",
             "sha256": "ac210b57f805903823a0c8140e6417a2278cf4512376f98d6e0e66c30f4cf714"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/no-unused-vars-options",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "no-unused-vars-options",
+        "files": [
+          {
+            "path": "Aliases.vue.txt",
+            "role": "v-for-and-slot-alias-input",
+            "sha256": "51b56c063293489c1f6d857e5ee4b9e18166bdccbdcdd1c6b119ef44cd366338"
+          },
+          {
+            "path": "cases.json",
+            "role": "pinned-option-corpus",
+            "sha256": "66b68f0a0391d010f76526d1aa9fba9b5ec05629162ed5ac4f8b7635dcb486da"
+          },
+          {
+            "path": "eslint-plugin-vue.original.json",
+            "role": "independent-eslint-reference",
+            "sha256": "aa8bc47506fc755d1b9ba45154a4b1ffa2d0b6384f072fac0850f327a9d38f3f"
           }
         ]
       },
@@ -26073,6 +26247,43 @@
       }
     },
     {
+      "id": "linter/plugin-interpolation-14869",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "plugin-interpolation-14869",
+        "files": [
+          {
+            "path": "Probe.vue.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "6e288596c6558d20cf907d524dec4c34e8a694accb3e3be5495fb1074772d938"
+          },
+          {
+            "path": "locales/en.json.txt",
+            "role": "locale-messages",
+            "sha256": "bac62def33048000afdb7801888a094f63ef6df93eb805cc80d10a16ab8310cd"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "js"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/plugin-model-expression-14652",
       "state": "active",
       "targets": [
@@ -26142,6 +26353,58 @@
             "path": "vite.config.js.txt",
             "role": "reported-reproduction-and-scope-controls",
             "sha256": "c5bc89b792f19ded02b8a36dee9371cd5c810f547498d73df3cb8e7a7cdd2ff4"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "js"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/plugin-session-entry-scopes-14780/native-and-oxlint-hosts",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "plugin-session-entry-scopes-14780",
+        "files": [
+          {
+            "path": ".oxlintrc.json.txt",
+            "role": "unchanged-authored-reproduction-14780",
+            "sha256": "7adf0e969feffcb8243df9f8244e755dd92736120022351006a10b380184733e"
+          },
+          {
+            "path": "rule.mjs.txt",
+            "role": "unchanged-authored-reproduction-14780",
+            "sha256": "47aca06666cd45566e9d6ded0b78f4fd2fdf45556a6e7a290f97000f989efa1c"
+          },
+          {
+            "path": "src/Alert.vue.txt",
+            "role": "unchanged-authored-reproduction-14780",
+            "sha256": "44d54e6d1aaa333483fe32ad4d527d6640cd72bbf90bc7cc42305f998d9d9abe"
+          },
+          {
+            "path": "src/Other.vue.txt",
+            "role": "unchanged-authored-reproduction-14780",
+            "sha256": "44d54e6d1aaa333483fe32ad4d527d6640cd72bbf90bc7cc42305f998d9d9abe"
+          },
+          {
+            "path": "vite.config.mjs.txt",
+            "role": "unchanged-authored-reproduction-14780",
+            "sha256": "aceeb7bb5f0069c10cf235d6bdba3e2b1c5da6801b6398099728086df5ea9c72"
           }
         ]
       },
@@ -26977,6 +27240,43 @@
       }
     },
     {
+      "id": "linter/require-define-component-setup-companion-14902",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "require-define-component-setup-companion-14902",
+        "files": [
+          {
+            "path": "Companion.vue.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "9573fe499f80ab44f4eea32efcfd14999add3d2dee96c32ddcff641627278abe"
+          },
+          {
+            "path": "Options.vue.txt",
+            "role": "negative-control",
+            "sha256": "b804bf9f0fa53c7caa0fe35feb5850268bfd0d96bcdddb887366bc50fe66dad7"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/require-explicit-emits-parity-10822",
       "state": "active",
       "targets": [
@@ -27062,6 +27362,43 @@
           {
             "kind": "source-inspection",
             "dialects": [
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/reserved-word-identifier-expression-14902",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "reserved-word-identifier-expression-14902",
+        "files": [
+          {
+            "path": "AppLogo.vue.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "000c2c8c68a8e71ac7374211a4c180d3c5629b563a6d9aebba7c98bb97c9c09f"
+          },
+          {
+            "path": "Padded.vue.txt",
+            "role": "negative-control",
+            "sha256": "9f8152dd1e38a5563c39b4bb771a728d31ec968b2c2b23843580ed4a37adcbb0"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
               "ts"
             ],
             "selector": "linter manifest pinned authored sources"
@@ -28589,6 +28926,157 @@
       }
     },
     {
+      "id": "linter/tailwind-restricted-classes-14801/original-and-controls",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "tailwind-restricted-classes-14801",
+        "files": [
+          {
+            "path": "App.vue.txt",
+            "role": "unchanged-authored-reproduction-14801",
+            "sha256": "42291236c828343a8f7ee086f77ecd99f517dc75ae968449068e49a13683d960"
+          },
+          {
+            "path": "vite.config.ts.txt",
+            "role": "unchanged-authored-reproduction-14801",
+            "sha256": "e3770b3e5975c2305973b1a403c2efed6c29a77eb6943f7fde0183fd8954269b"
+          },
+          {
+            "path": "package.json.txt",
+            "role": "execution-metadata",
+            "sha256": "5bbbec757633dcbc268e91dd63a59bd3c09b9626ea5cedd3b6656379ed0cb643"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/tailwind-restricted-helpers-14816/original-and-controls",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "tailwind-restricted-helpers-14816",
+        "files": [
+          {
+            "path": "App.vue.txt",
+            "role": "unchanged-authored-reproduction-14816",
+            "sha256": "0f7c2b691edcc2f84da92af8e9dc7207be1fe140627d9a5a1909e3403b30c80c"
+          },
+          {
+            "path": "badge.ts.txt",
+            "role": "unchanged-authored-reproduction-14816",
+            "sha256": "04aff6cbf2211923b1c76ac90698259f0a1893ee736f0773cadd6af16b658bc2"
+          },
+          {
+            "path": "vite.config.ts.txt",
+            "role": "unchanged-authored-reproduction-14816",
+            "sha256": "2d75da83d56cd9d6ec3f91e2921587f2b5dd2dd598af69075341479a5ef57a92"
+          },
+          {
+            "path": "package.json.txt",
+            "role": "execution-metadata",
+            "sha256": "6e99de78dad0fc3bee13afad2d7b47cc766027ade4154525de991608796b6d9b"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/tailwind-standalone-helpers-14800",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "tailwind-standalone-helpers-14800",
+        "files": [
+          {
+            "path": "App.vue.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "950192fb6c8ca287f74d3ec5e274478a66447e235121c81e89eb279cb12d7e3f"
+          },
+          {
+            "path": "README.md",
+            "role": "whole-packet-and-execution-contract",
+            "sha256": "70dcc6959563294d143f921392cb4f8a22ec922c473cefb8f235bcfb2fcb88fb"
+          },
+          {
+            "path": "app.css.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "42070e0b45bb201b2b838a52aaaa6e965f964e0b542d97f1fe517fe59c4b75a8"
+          },
+          {
+            "path": "badge.ts.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "fed37c7b9938d73221fa0925efdce9565c30f641400bd7cae65efec5abd11488"
+          },
+          {
+            "path": "expected-original.json",
+            "role": "whole-packet-and-execution-contract",
+            "sha256": "0db0d075aad32560fd7ea5530d371270d4758b2f3873ab62fbd6f9ae058bfc9b"
+          },
+          {
+            "path": "package.json.txt",
+            "role": "whole-packet-and-execution-contract",
+            "sha256": "5bbbec757633dcbc268e91dd63a59bd3c09b9626ea5cedd3b6656379ed0cb643"
+          },
+          {
+            "path": "vite.config.ts.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "f1c38d7b4fa5732d5544df90372437498e7820364aac1e5f5df5b11ee9ead4ec"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/template-control-characters",
       "state": "active",
       "targets": [
@@ -28876,6 +29364,36 @@
               "html-template",
               "js",
               "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/tsrx-nested-expression-spacing-13128",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "tsrx-nested-expression-spacing-13128",
+        "files": [
+          {
+            "path": "Example.tsrx",
+            "role": "regression-reproduction",
+            "sha256": "5ebf3c95e86bf480102a8b40fce973c85bcb4c115d75e68b2f43e1e038c2eeae"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "tsrx"
             ],
             "selector": "linter manifest pinned authored sources"
           }
@@ -29554,6 +30072,48 @@
       }
     },
     {
+      "id": "linter/unused-properties-whole-props-14902",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "unused-properties-whole-props-14902",
+        "files": [
+          {
+            "path": "DrawerPortal.vue.txt",
+            "role": "real-project-matrix-reduction",
+            "sha256": "0e7e22905350b4dbf77f6a2085391a4b811750e960a4dbc4e3142b6a5a34bfc5"
+          },
+          {
+            "path": "Teleport.ts.txt",
+            "role": "real-project-matrix-reduction",
+            "sha256": "7f3cde16514c66eb267f11080b2021bfc408d595daa9629aced118bb8b14a411"
+          },
+          {
+            "path": "MemberRead.vue.txt",
+            "role": "negative-control",
+            "sha256": "07fc936ffc5314ff0049ab638cb5160e34d2d49e6e85dbcc4e214bab6f438e48"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
       "id": "linter/use-template-ref-lint-gaps",
       "state": "active",
       "targets": [
@@ -29694,6 +30254,74 @@
             "path": "cases.json",
             "role": "independent-reference-and-counterfactuals",
             "sha256": "c9b6aa51d99e794802efdb43d27907e54201aa806a6ed0665d0e084b2526b5fa"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/v-for-key-dynamic-slot-template-14902",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "v-for-key-dynamic-slot-template-14902",
+        "files": [
+          {
+            "path": "TimelineChart.vue.txt",
+            "role": "issue-authored-reproduction",
+            "sha256": "36cebc15eb154243a799307552c3a4020c5de0ab06fa4c9f7a42c2530c872c40"
+          },
+          {
+            "path": "List.vue.txt",
+            "role": "negative-control",
+            "sha256": "f22a879ae6f083fe99c694fcdc53f6446421ac40e365f76bdfde72d1782bf6cd"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/v-if-iteration-references-12020",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "v-if-iteration-references-12020",
+        "files": [
+          {
+            "path": "ConfiguredLoop.vue.txt",
+            "role": "independently-authored-reproduction",
+            "sha256": "a885e4825c2e0ea4d5420e5992e740baf1a2b8349c8a6f8781bc9b9473e3de69"
           }
         ]
       },
@@ -30193,6 +30821,43 @@
             "path": "SlotFallback.vue.txt",
             "role": "reported-input-and-provider-rule-identity-contract",
             "sha256": "fb6abfe33b3632e25c47b5cbd0d4d7ecd23135e28b3b20a9196f56adb38c39b8"
+          }
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "linter manifest pinned authored sources"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linter/valid-v-for-spread-source-13044",
+      "state": "active",
+      "targets": [
+        "lint"
+      ],
+      "inputs": {
+        "root": "valid-v-for-spread-source-13044",
+        "files": [
+          {
+            "path": "README.md",
+            "role": "reported-input-and-provider-rule-identity-contract",
+            "sha256": "dc1108f8cdd4710ab7b78eb302e9c26b6aba38f0b65eb840d46da0d5be21eb57"
+          },
+          {
+            "path": "SpreadSource.vue.txt",
+            "role": "reported-input-and-provider-rule-identity-contract",
+            "sha256": "89e5581e282b60da692c90a2f68d6066cf52c4e97d448c9bcf28ef6bf866cdd4"
           }
         ]
       },

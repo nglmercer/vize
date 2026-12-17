@@ -18,6 +18,31 @@ const HISTORICAL_REGISTRY: &str = include_str!(
 const BEFORE_INITIALIZER_RUNTIME: &str = include_str!(
     "../../../../../../../tests/_fixtures/differential/linter/no-bare-strings-target-options-14662/vite-runtime.before-initializers.mjs.txt"
 );
+/// The plugin capability schemas before `lint.rule` options. Every historical
+/// runtime above and below was assembled with these exact bytes.
+const BEFORE_RULE_OPTIONS_CAPABILITIES: &str = include_str!(
+    "../../../../../../../tests/_fixtures/byte-custody/crates/vize_carton/src/config/loader/plugin-capabilities.before-rule-options.js.txt"
+);
+/// The plugin registry before `script.call` and `sfc.custom-block` records.
+/// Every runtime predecessor below that was frozen against the then-current
+/// registry was assembled with these exact bytes.
+const BEFORE_SCRIPT_RECORDS_REGISTRY: &str = include_str!(
+    "../../../../../../../tests/_fixtures/byte-custody/crates/vize_carton/src/config/loader/plugin-registry.before-script-records.json.txt"
+);
+/// The plugin capability schemas before `script.call` and `sfc.custom-block`
+/// records.
+const BEFORE_SCRIPT_RECORDS_CAPABILITIES: &str = include_str!(
+    "../../../../../../../tests/_fixtures/byte-custody/crates/vize_carton/src/config/loader/plugin-capabilities.before-script-records.js.txt"
+);
+/// The product runtime before the `vue/next-tick-style` option.
+const BEFORE_NEXT_TICK_STYLE_RUNTIME: &str = include_str!(
+    "../../../../../../../tests/_fixtures/differential/linter/next-tick-style-resolution/vite-runtime.before-next-tick-style.mjs.txt"
+);
+
+/// A historical runtime assembled with the plugin modules it was frozen with.
+fn historical(runtime: &str, registry: &str) -> Result<vize_l0::String, &'static str> {
+    super::assemble_with(runtime, false, registry, BEFORE_RULE_OPTIONS_CAPABILITIES)
+}
 
 fn digest(bytes: &[u8]) -> vize_l0::String {
     let mut hex = vize_l0::String::with_capacity(64);
@@ -35,11 +60,11 @@ fn complete_product_sources_and_native_assembly_keep_their_exact_postimages() {
     );
     assert_eq!(
         digest(super::super::VITE_RUNTIME.as_bytes()),
-        "1279aea74c08a8879cdb595aecf973e67f403cd04b9445acc0782d619b7af22b"
+        "cde41c8df8265822f1d83dcb0b0003ce09a2213dc8c95d47a858dae7480fa988"
     );
     assert_eq!(
         digest(vite_runtime().unwrap().as_bytes()),
-        "803398ffaf42d9513e3fe320e92ded582353b76923105e0ccd9da8e09e75e89a"
+        "d7e377e0a379338f91926e2497d0a99bd49d2bfd99ef2f1e9ad43616b8b9b250"
     );
 }
 
@@ -51,7 +76,7 @@ fn historical_product_runtime_keeps_its_frozen_source_and_assembly() {
     );
     assert_eq!(
         digest(
-            super::assemble_with_registry(HISTORICAL_RUNTIME, false, HISTORICAL_REGISTRY)
+            historical(HISTORICAL_RUNTIME, HISTORICAL_REGISTRY)
                 .unwrap()
                 .as_bytes()
         ),
@@ -242,6 +267,38 @@ process.stdout.write(JSON.stringify(rows));
 }
 
 #[test]
+fn next_tick_style_reaches_the_actual_private_config_runtime() {
+    let mut source = vite_runtime().unwrap();
+    source.push_str(
+        r#"
+const rows = [];
+const project = (style) => projectViteConfigSource({
+  vue: {linter: {ruleOptions: {"vue/next-tick-style": style}}},
+});
+for (const style of ["promise", "callback"]) {
+  rows.push((await project(style)).linter.ruleOptions["vue/next-tick-style"]);
+}
+for (const invalid of ["sometimes", {style: "callback"}, ["callback"], null]) {
+  try { await project(invalid); rows.push("accepted"); }
+  catch (error) { rows.push(error.message); }
+}
+process.stdout.write(JSON.stringify(rows));
+"#,
+    );
+    assert_eq!(
+        run(&source),
+        serde_json::json!([
+            "promise",
+            "callback",
+            "vue.linter.ruleOptions.vue/next-tick-style: unsupported native option value",
+            "vue.linter.ruleOptions.vue/next-tick-style: unsupported native option value",
+            "vue.linter.ruleOptions.vue/next-tick-style: unsupported native option value",
+            "vue.linter.ruleOptions.vue/next-tick-style: unsupported native option value"
+        ])
+    );
+}
+
+#[test]
 fn restricted_static_options_reach_the_actual_private_runtime() {
     const ORIGINAL: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -274,11 +331,7 @@ fn pre_target_static_attribute_runtime_keeps_its_whole_historical_postimage() {
         "dd94de9558c58c00232750210afbfcbe40e3abfe37a6c6413a016ab09cd969f2"
     );
     assert_eq!(
-        digest(
-            super::assemble_with_registry(runtime, false, HISTORICAL_REGISTRY)
-                .unwrap()
-                .as_bytes()
-        ),
+        digest(historical(runtime, HISTORICAL_REGISTRY).unwrap().as_bytes()),
         "7f83d00bf32f06195f11f380e48d84f37e83471963709ab349f5e1b2d4f37485"
     );
 }
@@ -295,10 +348,132 @@ fn pre_initializer_runtime_keeps_its_whole_target_option_postimage() {
     );
     assert_eq!(
         digest(
-            super::assemble_with_registry(BEFORE_INITIALIZER_RUNTIME, false, HISTORICAL_REGISTRY)
+            historical(BEFORE_INITIALIZER_RUNTIME, HISTORICAL_REGISTRY)
                 .unwrap()
                 .as_bytes()
         ),
         "c4f8a06391725b6bd3009a907bd63dec823ebbc1a57a2fc3b2aeefabfd4058b0"
+    );
+}
+
+#[test]
+fn pre_next_tick_style_runtime_keeps_its_whole_postimage() {
+    assert_eq!(
+        digest(BEFORE_NEXT_TICK_STYLE_RUNTIME.as_bytes()),
+        "1279aea74c08a8879cdb595aecf973e67f403cd04b9445acc0782d619b7af22b"
+    );
+    assert_eq!(
+        digest(
+            historical(
+                BEFORE_NEXT_TICK_STYLE_RUNTIME,
+                BEFORE_SCRIPT_RECORDS_REGISTRY
+            )
+            .unwrap()
+            .as_bytes()
+        ),
+        "803398ffaf42d9513e3fe320e92ded582353b76923105e0ccd9da8e09e75e89a"
+    );
+}
+
+#[test]
+fn before_restricted_classes_runtime_keeps_its_complete_source_and_native_assembly() {
+    const BEFORE: &str = include_str!(
+        "../../../../../../../tests/_fixtures/differential/linter/tailwind-restricted-classes-14801/vite-runtime.before-restrictions.mjs.txt"
+    );
+    assert_eq!(
+        digest(BEFORE.as_bytes()),
+        "80980491a12163a07a84b8a0b3c83a8c351f991bff79e0a44db1b44634f5082f"
+    );
+    assert_eq!(
+        digest(
+            historical(BEFORE, BEFORE_SCRIPT_RECORDS_REGISTRY)
+                .unwrap()
+                .as_bytes()
+        ),
+        "135fc51066e35e81f312034f55f4fc41cbd8187515b50741612e04e1ff618b43"
+    );
+}
+
+#[test]
+fn before_boolean_default_policy_runtime_keeps_its_complete_source_and_native_assembly() {
+    const BEFORE: &str = include_str!(
+        "../../../../../../../tests/_fixtures/differential/linter/no-boolean-default-policy-14857/vite-runtime.before-boolean-default-policy.mjs.txt"
+    );
+    assert_eq!(
+        digest(BEFORE.as_bytes()),
+        "e491f44805b5600bb3e2dd191739f2c685929474a04883ad0b24c293fb3f1117"
+    );
+    assert_eq!(
+        digest(
+            historical(BEFORE, BEFORE_SCRIPT_RECORDS_REGISTRY)
+                .unwrap()
+                .as_bytes()
+        ),
+        "c5fb61cb9dce1d225ffec730f69b4e101bdffc03ec569e0f012ec1dfb3890cff"
+    );
+}
+
+#[test]
+fn before_attribute_order_runtime_keeps_its_complete_source_and_native_assembly() {
+    const BEFORE: &str = include_str!(
+        "../../../../../../../tests/_fixtures/differential/linter/attribute-order-options/vite-runtime.before-attribute-order.mjs.txt"
+    );
+    assert_eq!(
+        digest(BEFORE.as_bytes()),
+        "a1c94102e725a551fe99c23e3722ac061c89beb8ebee6095710380e10160f802"
+    );
+    assert_eq!(
+        digest(
+            historical(BEFORE, BEFORE_SCRIPT_RECORDS_REGISTRY)
+                .unwrap()
+                .as_bytes()
+        ),
+        "015577f22b7f010f445f0bee74188cb55e7a93144205ec578cba01ed3d10f52d"
+    );
+}
+
+#[test]
+fn in_process_hosts_import_the_exact_sidecar_plugin_tools() {
+    let module = super::plugin_tools_module().unwrap();
+    assert_eq!(module.matches(" from \"./").count(), 0);
+    assert_eq!(
+        module.matches("export function resolvePluginPlan(").count(),
+        1
+    );
+    assert_eq!(
+        module.matches("export function runPluginLintJobs(").count(),
+        1
+    );
+    let literal = serde_json::to_string(module.as_str()).unwrap();
+    assert_eq!(
+        super::vite_tools_runtime()
+            .unwrap()
+            .matches(literal.as_str())
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn before_no_unused_vars_runtime_keeps_its_complete_source_and_native_assembly() {
+    const BEFORE: &str = include_str!(
+        "../../../../../../../tests/_fixtures/differential/linter/no-unused-vars-options/vite-runtime.before-no-unused-vars.mjs.txt"
+    );
+    assert_eq!(
+        digest(BEFORE.as_bytes()),
+        "1c4a9d5ff31b2c8aa54cf5185f52096114f25a4dea2e84dd9768a854482e7cee"
+    );
+    assert_eq!(
+        digest(
+            super::assemble_with(
+                BEFORE,
+                false,
+                BEFORE_SCRIPT_RECORDS_REGISTRY,
+                BEFORE_SCRIPT_RECORDS_CAPABILITIES,
+            )
+            .unwrap()
+            .as_bytes()
+        ),
+        "827d49eac615fbf9f031ebc5bd0f69377cdf7b89c20e91f0f20a18e7db447849"
     );
 }

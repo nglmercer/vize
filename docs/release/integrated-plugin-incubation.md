@@ -145,10 +145,15 @@ invalidating a plan that is valid today.
 - **Records and facts.** Schema 1 rules visit the same public L2 template
   records and demand the same native fact groups as plugin API v1. The host
   builds them with `vize_patina::plugin_batch`, so an adapted v1 plugin receives
-  byte-identical batches.
+  byte-identical batches. v2 rules receive every record through the public
+  record schema (`vize_patina::plugin_batch::records`): required fields are
+  always present (`attrs` is `[]` without static attributes) and
+  `ui.interpolation` records carry their `parts`. The SDK's record types are
+  generated from that schema.
 - **Severity.** The root `vue.linter.rules` sets each plugin rule ID
   (`<plugin>/<rule>`) to `off`, `warn` or `error`. Otherwise a v2 rule uses
-  `meta.defaultLevel` (default `off`) and a v1 rule warns.
+  `defaultLevel` (default `off`) and a v1 rule warns. A report may lower an
+  `error` rule to `warn` (`severity: "warn"`), never raise it.
   The CLI applies matching `entries[].linter.rules` in declaration order,
   using the same `files` and `ignores` policy as built-in rules. An entry can
   enable a root-disabled rule or disable it for selected files. Distinct
@@ -159,16 +164,20 @@ invalidating a plan that is valid today.
   policy travel in one request to a trusted Node sidecar. The sidecar starts as soon as a plugin rule
   is enabled, so Node startup and its own `vite.config.*` evaluation overlap the
   built-in pass. One process serves every pass of the run. It refuses a plan
-  whose digest differs (`plan-stale`). Each rule runs once per document.
+  whose digest differs (`plan-stale`). Each rule runs once per document
+  that has a record it visits; other documents build no batch or facts for it,
+  and a pass with no such document makes no request.
   Reports name visited records; the host owns spans, severity, message
   rendering (`{name}` placeholders from bounded `data`) and ordering.
 - **Receipt.** `vize lint --profile` prints a `vize_plugin_receipt:` JSON
   line: crossings, processes, documents, request and response bytes, sidecar
   round-trip time, and per job the batches, records, batch bytes, reports and
   JavaScript time.
-- **Fixes.** A fix replaces the reported record's authored span: the whole
-  attribute for `ui.bind`, and the whole text run (adjacent text and every
-  mustache) for `ui.interpolation`. `--fix` applies only the fixes of rules
+- **Fixes.** A fix replaces the report's target: by default the record's
+  authored span (the whole attribute for `ui.bind`, the whole text run for
+  `ui.interpolation`), or one static attribute, one interpolation part or a
+  range of an authored `value` when the report names one. A fix may also be a
+  list of non-overlapping edits over such targets. `--fix` applies only the fixes of rules
   declared `fixable: "safe"`. It never applies unsafe fixes or v1 suggestions.
   Each pass fixes, re-lints (built-in rules and their fixes) and writes the
   changed files in parallel, one write per file. The plugins then see only

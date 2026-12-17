@@ -7,7 +7,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   artifactName,
+  lspArtifactName,
   mapperArtifactName,
+  toolsArtifactName,
   LAUNCHER_NAME,
   platformOf,
 } from "../../tools/support/github/native-cli.ts";
@@ -18,6 +20,7 @@ import {
   nativeImageLimit,
   pinnedReleaseCandidate,
   providerFiles,
+  providerSizeSummary,
   regularBytes,
   stageProvider,
   targets,
@@ -63,6 +66,22 @@ void test("the packager and the shipped loader accept the same largest native im
     fs.rmSync(temporary, { recursive: true, force: true });
   }
 });
+void test("platform size summary distinguishes raw provider and archive headroom", () => {
+  const summary = providerSizeSummary("win32-x64", 199_000_000, 51_000_000);
+  assert.equal(
+    summary,
+    [
+      "### Platform VSIX sizes (win32-x64)",
+      "",
+      "| Artifact | Bytes | Limit (bytes) | Remaining (bytes) |",
+      "| --- | ---: | ---: | ---: |",
+      "| Native add-on (uncompressed; loader limit) | 199000000 | 200000000 | 1000000 |",
+      "| Platform VSIX (compressed; package budget) | 51000000 | 50000000 | -1000000 |",
+      "",
+      "",
+    ].join("\n"),
+  );
+});
 void test("platform outputs survive the next prepublish and cannot enter another target archive", () => {
   assertPackageOutput(root, path.join(root, ".artifacts/vscode/vize-linux-x64.vsix"));
   for (const output of ["dist/vize-linux-x64.vsix", "vize-win32-x64.vsix", "native/prior.vsix"])
@@ -103,7 +122,12 @@ void test("all eight controlled native artifacts retain one exact provider inven
     fs.mkdirSync(path.join(artifacts, "launcher"));
     for (const target of Object.keys(targets)) {
       const platform = platformOf(target);
-      for (const name of [artifactName(platform), mapperArtifactName(platform)])
+      for (const name of [
+        artifactName(platform),
+        toolsArtifactName(platform),
+        lspArtifactName(platform),
+        mapperArtifactName(platform),
+      ])
         fs.writeFileSync(path.join(artifacts, "cli", name), "controlled executable");
     }
     fs.writeFileSync(path.join(artifacts, "launcher", LAUNCHER_NAME), "controlled launcher");
@@ -128,6 +152,22 @@ void test("all eight controlled native artifacts retain one exact provider inven
       for (const file of receipt.files)
         assert.equal(digest(fs.readFileSync(path.join(stage, file.path))), file.sha256);
     }
+    for (const name of ["vize-tools-foreign", "vize-tools-linux-x64-musl.exe"]) {
+      const unknown = path.join(artifacts, "cli", name);
+      fs.writeFileSync(unknown, "unregistered companion");
+      assert.throws(
+        () =>
+          stageProvider(
+            root,
+            artifacts,
+            path.join(temporary, "foreign-tools"),
+            source,
+            "x86_64-unknown-linux-gnu",
+          ),
+        /Unexpected native companion artifact/u,
+      );
+      fs.unlinkSync(unknown);
+    }
     const target = "x86_64-unknown-linux-gnu";
     const { receipt } = artifact(target);
     fs.writeFileSync(
@@ -147,6 +187,8 @@ void test("release executable companions reject foreign names, directories and l
     ["foreign.node", "file", /Unexpected native artifact/],
     ["cli", "file", /physical directory/],
     ["launcher", "file", /physical directory/],
+    ["cli/vize-lsp-linux-x64-gnu.exe", "file", /Unexpected native companion artifact/],
+    ["cli/vize-lsp-win32-arm64-msvc.exe", "link", /physical regular file/],
     ["cli/foreign", "file", /Unexpected native companion artifact/],
     ["cli/vize-content-mapper-foreign", "file", /Unexpected native companion artifact/],
     ["cli/vize-content-mapper-linux-x64-gnu", "directory", /physical regular file/],

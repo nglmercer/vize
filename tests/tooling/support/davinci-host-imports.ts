@@ -63,6 +63,13 @@ export function withoutHostRuntimeReferences(source: string, relativePath: strin
       "host_plugin_plan",
     );
   }
+  if (file === "crates/vize_patina/benches/davinci_plugin_batch.rs") {
+    // The benchmark verifies its fixture plan through Carton before measuring lint jobs.
+    storage = storage.replace(
+      /^use vize_carton::config::plugin_plan::verify_plugin_plan;$/gmu,
+      "host_plugin_plan",
+    );
+  }
   if (file === "crates/vize_patina/src/plugin_batch/lint/host.rs") {
     // The per-document host drives Carton's plugin sidecar for the plan Carton verified.
     storage = storage.replace(
@@ -73,12 +80,28 @@ export function withoutHostRuntimeReferences(source: string, relativePath: strin
       /^use vize_carton::config::\{PluginLintSidecar, SidecarBudget, SidecarReply\};$/gmu,
       "host_plugin_sidecar",
     );
+    // Entry scopes resolve each document through Carton's shared file policy (#14780).
+    storage = storage.replace(
+      /^use vize_carton::config::file_policy::ProjectFilePlan;$/gmu,
+      "host_file_policy",
+    );
   }
   if (file === "crates/vize_vitrine/src/plugin_plans.rs") {
     // In-process compiler hosts keep the plans Carton verifies (#13074).
     storage = storage.replace(
       /^\s*use vize_carton::config::plugin_plan::(?:\{PluginPlanError, VerifiedPluginPlan, verify_plugin_plan\}|verify_plugin_plan);$/gmu,
       "host_plugin_plan",
+    );
+  }
+  if (file === "crates/vize_vitrine/src/napi/plugin_lint_harness.rs") {
+    // The in-process test host uses Carton's plan verifier and sidecar tools bundle.
+    storage = storage.replace(
+      /^use vize_carton::config::plugin_plan::verify_plugin_plan;$/gmu,
+      "host_plugin_plan",
+    );
+    storage = storage.replace(
+      /\bvize_carton::config::plugin_tools_module\(\)/gu,
+      "host_plugin_tools",
     );
   }
   if (file === "crates/vize_vitrine/src/napi/plugin_lint.rs") {

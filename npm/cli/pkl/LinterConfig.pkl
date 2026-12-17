@@ -265,6 +265,7 @@ class SortKeysOptions {
 }
 
 class LintRuleOptions {
+  `script/no-boolean-default`: ("no-default" | "default-false")? = null
   `script/define-macros-order`: DefineMacrosOrderOptions? = null
   `script/define-props-destructuring`: DefinePropsDestructuringOptions? = null
   `type/strict-boolean-expressions`: StrictBooleanExpressionsOptions? = null
@@ -286,6 +287,7 @@ class LintRuleOptions {
   `vue/max-lines-per-block`: MaxLinesPerBlockOptions? = null
   `vue/max-props`: LintRuleOptionTypes.MaxPropsOptions? = null
   `vue/max-template-depth`: LintRuleOptionTypes.MaxTemplateDepthOptions? = null
+  `vue/next-tick-style`: LintRuleOptionTypes.NextTickStyle? = null
   `vue/no-restricted-block`: LintRuleOptionTypes.RestrictedNames? = null
   `vue/no-restricted-call-after-await`: LintRuleOptionTypes.CallAfterAwaitOptions? = null
   `vue/no-restricted-class`: LintRuleOptionTypes.RestrictedNames? = null
@@ -344,6 +346,9 @@ class LintRuleOptions {
   `vue/no-static-inline-styles`: LintRuleOptionTypes.NoStaticInlineStylesOptions? = null
   `vue/no-unused-components`: LintRuleOptionTypes.NoUnusedComponentsOptions? = null
   `vue/no-v-html`: LintRuleOptionTypes.NoVHtmlOptions? = null
+  `vue/no-unused-vars`: LintRuleOptionTypes.NoUnusedVarsOptions? = null
+  `vue/attribute-order`: LintRuleOptionTypes.AttributeOrderOptions? = null
+  `ecosystem/tailwind-no-restricted-classes`: LintRuleOptionTypes.TailwindRestrictedClassesOptions? = null
   `ecosystem/tailwind-no-unknown-classes`: LintRuleOptionTypes.TailwindUnknownClassesOptions? = null
   `ecosystem/tailwind-enforce-consistent-line-wrapping`: LintRuleOptionTypes.TailwindLineWrappingOptions? = null
 }

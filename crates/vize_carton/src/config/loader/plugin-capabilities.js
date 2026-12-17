@@ -22,6 +22,9 @@ const NORMALIZERS = {
     fields(data, where, ["demands", "rules", "visit"], ["demands", "rules", "visit"]);
     const visit =
       data.visit === null ? null : kinds(data.visit, `${where} visit`, { allowEmpty: true });
+    for (const kind of visit ?? []) {
+      if (domain(kind) !== "template") invalid(where, `unknown record kind \`${kind}\``);
+    }
     const rules = strings(data.rules, `${where} rules`, { unique: true });
     if (rules.length === 0) invalid(where, "a v1 plugin needs at least one rule");
     return {
@@ -33,7 +36,17 @@ const NORMALIZERS = {
     fields(
       data,
       where,
-      ["defaultLevel", "demands", "docs", "documents", "fixable", "id", "messages", "visit"],
+      [
+        "defaultLevel",
+        "demands",
+        "docs",
+        "documents",
+        "fixable",
+        "id",
+        "messages",
+        "options",
+        "visit",
+      ],
       ["id", "messages", "visit"],
     );
     const id = kebab(data.id, `${where} id`);
@@ -45,7 +58,9 @@ const NORMALIZERS = {
       if (typeof messages[messageId] !== "string" || messages[messageId] === "")
         invalid(where, `message \`${messageId}\` must be a non-empty string`);
     }
-    const documents = strings(data.documents ?? ["template"], `${where} documents`, {
+    const visit = kinds(data.visit, `${where} visit`, { allowEmpty: false });
+    const selected = [...new Set(visit.map(domain))];
+    const documents = strings(data.documents ?? selected, `${where} documents`, {
       unique: true,
       sorted: true,
     });
@@ -54,6 +69,8 @@ const NORMALIZERS = {
         invalid(where, `document domain \`${document}\` is not available in schema 1`);
     }
     if (documents.length === 0) invalid(where, "documents must not be empty");
+    if (documents.length !== selected.length || selected.some((kind) => !documents.includes(kind)))
+      invalid(where, "documents must match the visited record kinds");
     return {
       key: `${plugin.name}/${id}`,
       data: {
@@ -64,7 +81,8 @@ const NORMALIZERS = {
         fixable: oneOf(data.fixable ?? "none", FIXABLE, `${where} fixable`),
         id,
         messages,
-        visit: kinds(data.visit, `${where} visit`, { allowEmpty: false }),
+        options: record(data.options ?? {}, `${where} options`),
+        visit,
       },
     };
   },
@@ -152,6 +170,12 @@ function strings(value, where, { unique = false, sorted = false } = {}) {
     invalid(where, "must be an array of non-empty strings");
   if (unique && new Set(value).size !== value.length) invalid(where, "contains duplicates");
   return sorted ? [...value].sort(compareCodePoints) : value;
+}
+
+function domain(kind) {
+  if (kind === "script.call") return "script";
+  if (kind === "sfc.custom-block") return "custom-block";
+  return "template";
 }
 
 function kinds(value, where, { allowEmpty }) {

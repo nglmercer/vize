@@ -1,4 +1,8 @@
 /** Remove the keys-only listener map before frozen emitter custody. */
+import {
+  beforeContributorTemplateContracts,
+  beforeContributorTemplateContractsIn,
+} from "./contributor-template-contracts-transition.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -15,7 +19,7 @@ const raw = readFileSync(
 );
 assert.equal(
   createHash("sha256").update(raw).digest("hex"),
-  "77e5088af1966ea43d8e2131ed2848692775267bbc2972180153eb2208babb01",
+  "6e4d6c66bdaa16c06a3fa135f9818060de72a272bf1e05d756e7b04ec573df04",
 );
 const record = JSON.parse(raw.toString("utf8")) as {
   schema: string;
@@ -40,9 +44,20 @@ function restore(current: string, entry: Entry): string {
   return current;
 }
 export function beforeComponentListenerKeys(path: string, current: string): string {
+  current = beforeContributorTemplateContracts(path, current);
   const entry = record.files.find((row) => row.path === path);
   return entry ? restore(current, entry) : current;
 }
 export function beforeComponentListenerKeysIn(current: string): string {
+  current = beforeContributorTemplateContractsIn(current);
   return record.compiledPreambles.reduce((value, entry) => restore(value, entry), current);
+}
+
+/** The authenticated, complete TSX helper edit used by the router successor. */
+export function componentPropHelperEdits(): readonly { before: string; after: string }[] {
+  const entries = record.files.filter(
+    (entry) => entry.path === "crates/vize_canon/src/virtual_ts/component_prop_helpers.txt",
+  );
+  assert.equal(entries.length, 1);
+  return entries[0]!.hunks.map((hunk) => ({ ...hunk }));
 }

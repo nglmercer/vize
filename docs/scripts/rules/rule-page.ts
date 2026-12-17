@@ -269,6 +269,10 @@ export function scopeLabel(rule: RuleMetadata, example: RuleExample, ja: boolean
     return ja
       ? "Vapor を想定した script 検査。明示的に有効にすると通常の script でも同じ禁止を適用します。"
       : "Vapor-oriented script checks; explicit enablement also applies the restriction to ordinary scripts";
+  if (rule.name === "ecosystem/tailwind-no-conflicting-classes")
+    return ja
+      ? "Vue SFC のテンプレートと、単独の JavaScript / TypeScript 内の設定済みクラス helper 呼び出し。プロジェクトの Tailwind v4 CSS エントリが必要です。"
+      : "Vue SFC templates and configured class helper calls in standalone JavaScript/TypeScript modules, using the project's Tailwind v4 CSS entry";
   if (rule.metaType === "ScriptRuleMeta")
     return ja
       ? "Vue SFC の JavaScript / TypeScript の script ブロック。対象となる Options API または script setup の形式は例を参照してください。"
@@ -317,6 +321,7 @@ export function ruleConfiguration(rule: RuleMetadata, example: RuleExample) {
     ...(example.typeAware || rule.name.startsWith("type/") ? { typeAware: true } : {}),
     ...(example.ruleOptions ? { ruleOptions: { [rule.name]: example.ruleOptions } } : {}),
     ...(TAILWIND_ENTRY_RULES.has(rule.name) ? { tailwind: { entry: "./src/app.css" } } : {}),
+    ...(example.tailwind ? { tailwind: example.tailwind } : {}),
   };
 }
 
@@ -338,6 +343,7 @@ interface RuleCopy {
   bad: string;
   good: string;
   scope: string;
+  scopeNote?: string;
   note?: string;
 }
 
@@ -353,6 +359,7 @@ function ruleCopy(rule: RuleMetadata, example: RuleExample, locale: RuleLocale):
       bad: explanation.bad[locale],
       good: explanation.good[locale],
       scope: scopeLabel(rule, example, ja),
+      scopeNote: example.scopeNote?.[locale],
       note: ja ? example.noteJa : example.note,
     };
   }
@@ -362,6 +369,7 @@ function ruleCopy(rule: RuleMetadata, example: RuleExample, locale: RuleLocale):
     bad: t.bad,
     good: t.good,
     scope: t.line(scopeLabel(rule, example, false)),
+    scopeNote: example.scopeNote && t.line(example.scopeNote.en),
     note: example.note && t.block(example.note),
   };
 }
@@ -392,6 +400,7 @@ export function renderRulePage(rule: RuleMetadata, example: RuleExample, locale:
     `${text.appliesTo}${colon(locale)}${sentence(copy.scope, locale)}`,
     "",
   ];
+  if (copy.scopeNote) lines.push(copy.scopeNote, "");
   if (example.availability)
     lines.push(
       "> [!WARNING]",
@@ -401,7 +410,7 @@ export function renderRulePage(rule: RuleMetadata, example: RuleExample, locale:
     );
   if (example.badDiagnostic)
     lines.push(`${text.badDiagnostic}${colon(locale)}\`${example.badDiagnostic}\``, "");
-  if (copy.note) lines.push(copy.note, "");
+  if (copy.note && !example.runNote) lines.push(copy.note, "");
   if (rule.name === "vue/max-template-complexity") lines.push(text.complexity, "");
   if (config.typeAware) lines.push(text.typeAware, "");
   for (const key of ["bad", "good"] as const) {
@@ -428,7 +437,7 @@ export function renderRulePage(rule: RuleMetadata, example: RuleExample, locale:
     "});",
     "```",
     "",
-    text.run,
+    (example.runNote && copy.note) || text.run,
     "",
   );
   const eslintDifference = example.eslintDifference?.[locale];

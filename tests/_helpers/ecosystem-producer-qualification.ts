@@ -6,10 +6,14 @@ import path from "node:path";
 
 import { CORSA_BIN, VIZE_BIN, ecosystemProductsApp } from "./apps.ts";
 import { beforeAuthoredPropTypes } from "./authored-prop-types-transition.ts";
+import { beforeComponentDisplayNames } from "./component-display-names-transition.ts";
 import {
   beforeAuthoredOptionsMetadata,
   beforeSharedInstanceProps,
 } from "./instance-props-output-transition.ts";
+import { beforeNativeFunctionSlotNames } from "./native-function-slot-navigation-transition.ts";
+import { beforeNativeSlotContractAliases } from "./native-slot-contract-alias-transition.ts";
+import { beforeSharedOptionsHelpers } from "./shared-options-helpers-output-transition.ts";
 import {
   runVizeCheckJsonWithReceipt,
   type VizeCheckJson,
@@ -284,8 +288,17 @@ function assertRun(
     ...receipt.parsed,
     files: receipt.parsed.files.map((file) => ({
       ...file,
-      virtualTs: beforeAuthoredOptionsMetadata(
-        beforeSharedInstanceProps(beforeAuthoredPropTypes(file.virtualTs ?? "")),
+      virtualTs: beforeNativeFunctionSlotNames(
+        beforeAuthoredOptionsMetadata(
+          beforeSharedInstanceProps(
+            beforeAuthoredPropTypes(
+              beforeComponentDisplayNames(
+                beforeSharedOptionsHelpers(beforeNativeSlotContractAliases(file.virtualTs ?? "")),
+              ),
+            ),
+          ),
+        ),
+        normalizeVirtualTs,
       ),
     })),
   };

@@ -180,7 +180,7 @@ expression: template
   type $PublicComponentAttrs = ({ v: $VueVNodeProps } extends { v: { readonly __vizeUnresolved: true } } ? {} : $VueVNodeProps) & ({ v: $VueAllowedComponentProps } extends { v: { readonly __vizeUnresolved: true } } ? {} : $VueAllowedComponentProps) & ({ v: $VueComponentCustomProps } extends { v: { readonly __vizeUnresolved: true } } ? {} : $VueComponentCustomProps);
   type $AllowedFallthroughAttrs<C> = $HasFallthroughProps<C> extends true ? Record<string, unknown> : {};
   type $ComponentCheckTail<C> = $IsGeneratedComponent<C> extends true ? $PublicComponentAttrs & $ComponentGlobalHtmlAttrs & $AllowedFallthroughAttrs<C> : $PublicComponentAttrs & $ComponentGlobalHtmlAttrs;
-  type $PublicProps<C> = C extends abstract new (...args: any[]) => infer __I ? $IsAny<__I> extends true ? Record<string, unknown> : __I extends { $props: infer __P } ? __P : {} : C extends (props: infer __P, ...args: any[]) => any ? __P : {};
+  type $PublicProps<C> = C extends abstract new (...args: any[]) => infer __I ? $IsAny<__I> extends true ? Record<string, unknown> : __I extends { $props: infer __P } ? __P : Record<string, unknown> : C extends (props: infer __P, ...args: any[]) => any ? __P : {};
   type $HasInstanceRawProps<C> = $IsGeneratedComponent<C> extends true ? C extends { new (): { readonly __vizeRawProps?: infer __P } } ? unknown extends __P ? false : true : false : false;
   type $HasStaticRawProps<C> = $IsGeneratedComponent<C> extends true ? C extends { readonly __vizeRawProps?: infer __P } ? $IsAny<__P> extends true ? false : true : false : false;
   type $GeneratedStaticRawProps<C> = C extends { readonly __vizeRawProps?: infer __P } ? unknown extends __P ? $PublicProps<C> : __P : $PublicProps<C>;
@@ -194,7 +194,7 @@ expression: template
   type $EventName<K extends string> = K extends `on${infer E}` ? Uncapitalize<E> | $KebabCase<Uncapitalize<E>> : never;
   type $KebabEventAliases<E> = { [K in keyof E & string as $KebabCase<K> extends K ? never : $KebabCase<K>]: E[K] };
   type $ComponentEvents<C> = C extends { __vizeRawEmits?: infer __R; __vizeEventMap?: infer __E } ? [keyof NonNullable<__R>] extends [never] ? NonNullable<__E> : NonNullable<__R> & $KebabEventAliases<NonNullable<__R>> : { [K in keyof (C extends { new (...args: any[]): { $props: infer __P } } ? __P : C extends (props: infer __P, ...args: any[]) => any ? __P : {}) & string as $EventName<K>]: (C extends { new (...args: any[]): { $props: infer __P } } ? __P : C extends (props: infer __P, ...args: any[]) => any ? __P : {})[K] };
-  type $IsLibraryGenericExport<C> = C extends { __vizeCheck: any } | { readonly __vizeComponentMarker: true } ? false : C extends (...args: any[]) => infer __R ? 0 extends (1 & __R) ? false : '__ctx' extends keyof __R ? true : false : false;
+  type $IsLibraryGenericExport<C> = C extends { __vizeCheck: any } | { readonly __vizeComponentMarker: true } ? false : C extends (...args: any[]) => infer __R ? 0 extends (1 & __R) ? false : '__ctx' extends keyof __R ? true : false : C extends (...args: any[]) => { __ctx?: unknown } ? true : false;
   type $PropChecker<C, P, T = $ComponentCheckTail<C>> = $IsAny<C> extends true ? (props: { readonly [K in keyof P]: P[K] } & Record<string, unknown>) => void : C extends { __vizeCheck: infer __F } ? $IsAny<__F> extends true ? (props: { readonly [K in keyof P]: P[K] } & T) => void : unknown extends __F ? (props: { readonly [K in keyof P]: P[K] } & T) => void : __F extends (...args: any[]) => any ? __F : (props: { readonly [K in keyof P]: P[K] } & T) => void : $IsLibraryGenericExport<C> extends true ? [keyof { [K in keyof T as string extends K ? never : K]: 0 }] extends [never] ? C | ((props: T) => void) : C : (props: { readonly [K in keyof P]: P[K] } & T) => void;
   type $PropValue<P, K extends PropertyKey, F = unknown, __V = P extends unknown ? (K extends keyof P ? P[K] : never) : never> = [__V] extends [never] ? F : __V;
   type $PropValueOr<P, K extends PropertyKey, C, FK extends PropertyKey = K, __V = P extends unknown ? (K extends keyof P ? P[K] : never) : never> = [__V] extends [never] ? $FallthroughValue<C, FK> : __V;
@@ -230,11 +230,12 @@ expression: template
   // Component props value checks (template scope)
   void [
     () => {
-      (undefined as unknown as __Panel_Check_2)({
+      var __vize_native_slot_check_2 = (undefined as unknown as __Panel_Check_2)({
       });
       type $SlotContract_2 = $StructuralSlots<typeof Panel>;
       const __vize_required_slots_2: $RequiredSlots<$SlotContract_2, { readonly "qux": true; readonly "default": true; }> = {};
       void __vize_required_slots_2;
+      type __vize_native_slot_check_2_slots = 0 extends (1 & typeof Panel) ? any : typeof Panel extends { readonly __vizeComponentMarker: true } ? any : typeof Panel extends abstract new (...args: never[]) => unknown ? any : 0 extends (1 & typeof __vize_native_slot_check_2) ? any : (typeof __vize_native_slot_check_2 extends infer R ? R extends { __ctx?: { slots: unknown } } ? R : never : never) extends infer N ? [N] extends [never] ? any : N extends { __ctx?: { slots: infer S } } ? 0 extends (1 & S) ? any : unknown extends S ? any : [S] extends [never] ? any : S : any : any; void (undefined as unknown as __vize_native_slot_check_2_slots['qux']);
     },
     () => {
       (undefined as unknown as ____vize_dynamic_is_274_Check_4)({
@@ -407,12 +408,12 @@ type $ComponentInstance = {
   $emit: $PublicEmit<Emits>;
   $slots: $PublicSlots<$Slots>;
 } & Readonly<Props> & $ComponentPublicBase;
-type $ComponentConstructor = new <$AuthoredProps = unknown, $JsxProps = unknown, $JsxSource = unknown>(props?: $AuthoredProps & $ComponentInput<Props, {}, $AuthoredProps>, ...args: any[]) => NoInfer<($IsAny<$AuthoredProps> extends true ? true : $IsUnknown<$AuthoredProps> extends true ? $UsePublicInstance<$JsxProps> : false) extends true ? $ComponentInstance : NoInfer<$ComponentInstanceFor<$ComponentInstance, {
+type $Ctor = new <$a = unknown, $j = unknown, $s = unknown>(props?: $a & $ComponentInput<Props, {}, $a>, ...args: any[]) => NoInfer<($IsAny<$a> extends true ? true : $IsUnknown<$a> extends true ? $UsePublicInstance<$j> : false) extends true ? $ComponentInstance : NoInfer<$ComponentInstanceFor<$ComponentInstance, {
   $props: Props;
   readonly __vizeRawProps?: Props;
   $emit: $PublicEmit<Emits>;
   $slots: $PublicSlots<$Slots>;
-}, Readonly<Props> & $ComponentPublicBase, Props, {}, $AuthoredProps, $JsxProps, $JsxSource>>>;
+}, Readonly<Props> & $ComponentPublicBase, Props, {}, $a, $j, $s>>>;
 type $VueComponentOptions = {
   [key: string]: any;
   name?: string;
@@ -438,5 +439,5 @@ type $VueComponentOptions = {
   __isKeepAlive?: boolean;
   __isBuiltIn?: boolean;
 };
-declare const __vize_component__: { readonly __vizeComponentMarker: true; readonly __vizeRawProps?: Props; } & $ComponentConstructor & $VueComponentOptions;
+declare const __vize_component__: { readonly __vizeComponentMarker: true; readonly __vizeRawProps?: Props; } & $Ctor & $VueComponentOptions;
 export default __vize_component__;

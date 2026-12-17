@@ -177,6 +177,8 @@ function ruleOptionsSchema(ruleName: string): unknown[] | Record<string, unknown
           natural: { type: "boolean" },
         }),
       ];
+    case "script/no-boolean-default":
+      return [{ enum: ["no-default", "default-false"] }];
     case "script/define-macros-order":
       return [defineMacrosOrderSchema()];
     case "vue/sfc-element-order":
@@ -189,6 +191,8 @@ function ruleOptionsSchema(ruleName: string): unknown[] | Record<string, unknown
       return [{ enum: ["PascalCase", "kebab-case"] }];
     case "vue/mustache-interpolation-spacing":
       return [{ enum: ["always", "never"] }];
+    case "vue/next-tick-style":
+      return [{ enum: ["promise", "callback"] }];
     case "vue/v-on-event-hyphenation":
       return vOnEventHyphenationRuleSchema();
     case "vue/attribute-hyphenation":

@@ -22,7 +22,6 @@ import {
   nativeBetaDtoProtocolSource,
   newNativeBetaDtoProtocolCases,
 } from "./native-beta-dto-fixtures.ts";
-import { currentNativeBetaDtoObserver } from "./native-beta-dto-observer-successor.ts";
 import {
   LOGICAL_WORKSPACE_PROTOCOL_ID,
   newLogicalWorkspaceProtocolCases,
@@ -39,10 +38,7 @@ import {
 } from "../../../../tests/differential/compiler-jsx-entry.ts";
 import { newNativeDiagnosticPhaseCases } from "./native-diagnostic-phase-fixtures.ts";
 import { COMPILER_DOM_ID } from "../../../../tests/differential/compiler-dom.ts";
-import {
-  newCompilerDomStackCases,
-  onlyCompilerDomStackChanges,
-} from "./compiler-dom-stack-fixtures.ts";
+import { newCompilerDomApiCases, onlyCompilerDomApiChanges } from "./compiler-dom-api-fixtures.ts";
 
 import { checkCompilerCase as checkCompilerProjectCase } from "./compiler-project-fixture-contract.ts";
 
@@ -58,75 +54,23 @@ import { newNativeIdentitySuccessor } from "./native-document-identity-successor
 import { newPatinaNativeIrApiCases } from "./patina-native-ir-api-fixtures.ts";
 import { newLevelConsumerCases } from "./level-consumer-fixtures.ts";
 import { nativeDtoCorrections } from "./snapshot-protocol7-fixtures.ts";
+import { newVaporHandlerReceiverCases } from "./vapor-handler-receiver-fixture.ts";
+import { newVaporTemplateCallCases } from "./vapor-template-call-fixture.ts";
 
-export type Product = "compiler" | "formatter" | "linter" | "lsp" | "typechecker";
-type Side = "base" | "head";
-type ReadFile = (side: Side, path: string) => Buffer | null;
-
-export type ProductState =
-  | "adapter-or-manifest-missing"
-  | "invalid-manifest-or-input"
-  | "new-input-missing"
-  | "new-inputs-registered";
-
-export interface ProductReport {
-  product: Product;
-  state: ProductState;
-  cases: string[];
-  reason?: string;
-  currentObserverSuccessor?: NonNullable<
-    ReturnType<typeof currentNativeBetaDtoObserver>["evidence"]
-  >;
-}
-
-export interface LegacyFixReport {
-  state: "not-a-fix-pr" | "no-known-legacy-source" | "fixture-required";
-  products: ProductReport[];
-}
-
-interface ManifestCase {
-  id?: string;
-  state?: string;
-  targets?: unknown;
-  inputs?: { root?: string; files?: PinnedInput[] } | PinnedInput[];
-  adapters?: { legacy?: unknown; native?: unknown; reasons?: { native?: unknown } };
-  comparison?: { contract?: unknown; requiredFacets?: unknown };
-  reference?: { path?: string; sha256?: string; source?: unknown };
-  dialectCoverage?: DialectCoverage;
-}
-
-interface DialectCoverage {
-  state?: string;
-  evidence?: { dialects?: unknown }[];
-}
-
-interface PinnedInput {
-  path?: string;
-  role?: string;
-  sha256?: string;
-}
-
-interface Manifest {
-  schema?: unknown;
-  version?: unknown;
-  product?: unknown;
-  cases?: ManifestCase[];
-  protocolCases?: unknown;
-  languageProjectCases?: unknown;
-  runtimeCases?: unknown;
-  nativeDocumentIdentityCases?: unknown;
-  nativeDocumentIdentitySuccessors?: unknown;
-  cssApiCases?: unknown;
-  vaporStyleApiCases?: unknown;
-  jsxChildApiCases?: unknown;
-  jsxEntryCases?: unknown;
-  diagnosticPhaseCases?: unknown;
-  rustApiCases?: unknown;
-  levelConsumerCases?: unknown;
-  compilerDomStackCases?: unknown;
-  snapshotSourceCases?: unknown;
-  projectLifetimeCases?: unknown;
-}
+import type {
+  Product,
+  ReadFile,
+  ProductReport,
+  LegacyFixReport,
+  Manifest,
+  DialectCoverage,
+} from "./legacy-fix-fixture-types.ts";
+export type {
+  Product,
+  ProductState,
+  ProductReport,
+  LegacyFixReport,
+} from "./legacy-fix-fixture-types.ts";
 
 const manifestPath = (product: Product) => `tests/_fixtures/differential/${product}/manifest.json`;
 
@@ -137,7 +81,8 @@ export function legacyProducts(paths: readonly string[]): Product[] {
       products.add("compiler");
       continue;
     }
-    if (!/^crates\/[^/]+\/src\//.test(path)) continue;
+    // Insta snapshots beside unit tests are test expectations, not product source.
+    if (!/^crates\/[^/]+\/src\//.test(path) || path.endsWith(".snap")) continue;
     if (path.startsWith("crates/vize_glyph/")) products.add("formatter");
     else if (path.startsWith("crates/vize_patina/")) products.add("linter");
     else if (path.startsWith("crates/vize_canon/")) products.add("typechecker");
@@ -381,14 +326,28 @@ function checkProduct(
     const compilerPaths = paths.filter((path) => legacyProducts([path]).includes("compiler"));
     const domStack =
       product === "compiler"
-        ? newCompilerDomStackCases(
-            before?.compilerDomStackCases,
-            manifest.compilerDomStackCases,
-            readFile,
-          )
+        ? newCompilerDomApiCases(before, manifest, readFile)
         : { ids: [] as string[], sources: new Set<string>() };
+    const vaporReceiverIds =
+      product === "compiler"
+        ? newVaporHandlerReceiverCases(
+            before?.vaporHandlerReceiverCases,
+            manifest.vaporHandlerReceiverCases,
+            readFile,
+            compilerPaths,
+          )
+        : [];
     const domStackOnly =
-      product === "compiler" && onlyCompilerDomStackChanges(compilerPaths, domStack);
+      product === "compiler" && onlyCompilerDomApiChanges(compilerPaths, domStack);
+    const vaporTemplateCallIds =
+      product === "compiler"
+        ? newVaporTemplateCallCases(
+            before?.vaporTemplateCallCases,
+            manifest.vaporTemplateCallCases,
+            readFile,
+            compilerPaths,
+          )
+        : [];
     const levelConsumerOnly =
       product === "compiler" &&
       levelConsumers.ids.length > 0 &&
@@ -423,6 +382,8 @@ function checkProduct(
       jsxEntryIds.length > 0 && compilerPaths.length > 0 && compilerPaths.every(jsxEntrySource);
     const registered =
       (domStackOnly ||
+        vaporReceiverIds.length > 0 ||
+        vaporTemplateCallIds.length > 0 ||
         cssOnly ||
         vaporOnly ||
         jsxOnly ||
@@ -442,6 +403,8 @@ function checkProduct(
         ...rustApi.ids,
         ...levelConsumers.ids,
         ...domStack.ids,
+        ...vaporReceiverIds,
+        ...vaporTemplateCallIds,
         ...cssApi,
         ...vaporIds,
         ...jsxIds,

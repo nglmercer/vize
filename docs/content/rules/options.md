@@ -4,9 +4,8 @@ title: Rule Options
 
 # Rule Options
 
-With Vite+, configure `linter.ruleOptions` inside `withVue` in `vite.config.ts` and run
-`vp run lint`. The standalone compatibility config uses the same values under
-`linter.ruleOptions`.
+With Vite+, configure `linter.ruleOptions` inside `withVue` in `vite.config.ts` and run `vp run lint`.
+The standalone compatibility config uses the same values under `linter.ruleOptions`.
 
 `linter.ruleOptions` holds typed project-local settings for rules that accept options. Unknown
 option fields are rejected, and later matching config entries replace the full option object for the
@@ -79,8 +78,10 @@ export default defineConfig({}).withVue({
 | `vue/multi-word-component-names` | `{ ignores?: string[] }` | Defaults to an empty list in addition to the built-in `App` and Vue component exemptions. Names are exact and unique; PascalCase entries also admit their kebab-case spelling. |
 | `vue/no-use-v-if-with-v-for` | `{ allowUsingIterationVar?: boolean }` | Defaults to `false`. `true` permits `v-if` only when its condition references a sibling `v-for` iteration variable; unrelated conditions are still reported. |
 | `ecosystem/tailwind-enforce-consistent-line-wrapping` | `{ printWidth?: number; classesPerLine?: number }` | `printWidth` defaults to the formatter's `printWidth`, with no class limit. Wraps static `class` values longer than the print width, in files that have a `linter.tailwind` entry; see [`linter.tailwind`](./options-template.md#tailwind-css-linter-tailwind). |
+| `ecosystem/tailwind-no-restricted-classes` | `{ restrict?: Array<string \| { pattern: string; message?: string }> }` | Defaults to an empty list, so the rule reports nothing until restrictions are configured. A string matches one exact class name; `pattern` is a regular expression with an optional project message. The first matching entry wins. Options do not enable the rule. |
 | `ecosystem/tailwind-no-unknown-classes` | `{ ignore?: string[] }` | Defaults to an empty list. Regular expressions for classes other CSS defines. The shared entry and helper names are [`linter.tailwind`](./options-template.md#tailwind-css-linter-tailwind). |
 | `vue/enforce-style-attribute` | `{ allow?: Array<"plain" \| "scoped" \| "module"> }` | Defaults to `["scoped"]`. Lists the accepted style-block modes. |
+| `vue/next-tick-style` | `"promise" \| "callback"` | Defaults to `"promise"`, which requires calling `nextTick` without arguments and awaiting the Promise it returns or following it with `.then`. `"callback"` requires exactly one argument: `nextTick(() => focusInput())` passes, while a call whose Promise is awaited or followed by `.then`, such as `await nextTick(focusInput)` or `nextTick(focusInput).then(done)`, is reported even with one argument. The rule counts arguments and does not check that the argument is a function. Neither style has an automatic fix. |
 | `vue/no-restricted-syntax` | `Array<string \| { selector: string, message?: string }>` or `{ selectors?: ... }` | Defaults to `[]`. The eslint-plugin-vue option form: esquery selectors over the vue-eslint-parser template AST (`VElement`, `VText`, `VExpressionContainer`, `VAttribute`, … and the TS-ESTree nodes of every expression), each with an optional message. See [the supported selector subset](#vue-no-restricted-syntax-selectors); a selector outside it fails configuration. |
 | `vue/no-restricted-html-elements` | `string \| Array<string \| { element: string \| string[]; message?: string }>` | Checks nothing until configured. Reports each named native element. An entry's `message` replaces the default `Unexpected use of forbidden element <name>.`; the first entry that names an element decides its message. See [restricted elements](#vue-no-restricted-html-elements). |
 | `vue/no-restricted-v-on` | `string \| Array<string \| { argument: string; modifiers?: string[]; element?: string; message?: string }>` | Checks nothing until configured. A name restricts every listener of that event. An object entry restricts the listeners that carry all of its `modifiers`, on the `element` it names if any, and may set its own `message`. Names are literal. See [restricted listeners](#vue-no-restricted-v-on). |
@@ -105,12 +106,14 @@ export default defineConfig({}).withVue({
 | `vue/v-slot-style` | `"shorthand" \| "longform"` or `{ atComponent?: SlotStyle; default?: SlotStyle; named?: "shorthand" \| "longform" }`, where `SlotStyle` also accepts `"v-slot"` | Defaults to `atComponent: "v-slot"`, `default: "shorthand"`, and `named: "shorthand"`. Bare `v-slot` is rejected for `named` because it would erase the slot name. |
 | `vue/attribute-hyphenation` | `"always" \| "never"` or `{ style?, ignore? }` | Configures whether component prop attributes should be hyphenated in templates. See [attribute options](./options-attributes.md). |
 | `vue/valid-v-slot` | `{ allowModifiers?: boolean }` | Defaults to `false`. Permit static and dynamic named-slot modifiers with `true`; argless modifiers and references to the slot's own parameters remain invalid. |
+| `vue/attribute-order` | `{ order?: Array<Group \| Group[]>; alphabetical?: boolean; sortLineLength?: boolean; ignoreVBindObject?: boolean }` | eslint-plugin-vue's `vue/attributes-order` options and defaults. `order` defaults to the style guide order; groups left out are not checked. See [template options](./options-template.md#vue-attribute-order). |
 | `vue/no-duplicate-attributes` | `{ allowCoexistClass?: boolean; allowCoexistStyle?: boolean }` | Both default to `true`, as in eslint-plugin-vue. `false` reports `:class` next to `class`, or `:style` next to `style`. See [template options](./options-template.md#vue-no-duplicate-attributes). |
 | `vue/no-multiple-template-root` | `{ disallowComments?: boolean }` | Defaults to `false`. `true` also reports comments placed directly in the template root. |
 | `vue/no-lone-template` | `{ ignoreAccessible?: boolean }` | Defaults to `false`. `true` accepts a nested `<template>` with an `id` or a `ref`. |
 | `vue/no-static-inline-styles` | `{ allowBinding?: boolean }` | Defaults to `false`. `true` reports only the static `style` attribute, not static values in `:style`. |
 | `vue/no-unused-components` | `{ ignoreWhenBindingPresent?: boolean }` | Defaults to `true`: a dynamic `is` binding suppresses the file's reports. `false` still checks the registrations. |
 | `vue/no-v-html` | `{ ignorePattern?: string }` | No default. A `v-html` whose expression matches the Rust regex is not reported. See [template options](./options-template.md#vue-no-v-html). |
+| `vue/no-unused-vars` | `{ ignorePattern?: string }` | No default, as in eslint-plugin-vue, so underscore-prefixed aliases are reported too. An unused `v-for` or slot alias whose name matches the Rust regex is not reported. See [template options](./options-template.md#vue-no-unused-vars). |
 | `musea/prefer-design-tokens` | `{ tokens?: Array<{ path: string; value: string; tier?: string }> }` | Off unless token data is configured and the rule is enabled or implicitly selected by a non-empty token list. `tier` defaults to `primitive`. |
 | `type/strict-boolean-expressions` | `{ allowString?: boolean; allowNumber?: boolean; allowNullableObject?: boolean; allowNullableBoolean?: boolean; allowNullableString?: boolean; allowNullableNumber?: boolean; allowNullableEnum?: boolean; allowAny?: boolean }` | `allowString`, `allowNumber`, and `allowNullableObject` default to `true`; the other options default to `false`. Explicit rule enablement is required. |
 | `type/no-confusing-void-expression` | `{ ignoreArrowShorthand?: boolean; ignoreVoidOperator?: boolean; ignoreVoidReturningFunctions?: boolean }` | All three default to `false`, as in typescript-eslint. `ignoreArrowShorthand` allows `() => voidCall()`. |
@@ -136,10 +139,8 @@ export default defineConfig({}).withVue({
 ## Detailed Examples
 
 - [Type Rule Options](./options-type.md): strict boolean conditions and nullable allowances.
-- [Script Rule Options](./options-script.md): restricted globals, restricted members, and custom
-  event casing.
-- [Vue Rule Options](./options-vue.md): component casing, prop mutation depth, SFC block order,
-  self-closing tags, event names, and attribute casing.
+- [Script Rule Options](./options-script.md): restricted globals, restricted members, and custom event casing.
+- [Vue Rule Options](./options-vue.md): component casing, prop mutation depth, SFC block order, self-closing tags, event names, and attribute casing.
 - [Musea Rule Options](./options-musea.md): design-token inventory configuration.
 
 ## `html/no-empty-palpable-content`
@@ -335,10 +336,10 @@ names the converted spelling. Options configure the rule without enabling it.
 
 ## `vue/no-use-v-if-with-v-for`
 
-Set `allowUsingIterationVar` to `true` when a project intentionally filters a loop item with a
-same-element `v-if`. Conditions that do not reference a sibling `v-for` variable remain invalid,
-and the option does not enable the rule. The upstream rule is not fixable, so this policy produces
-diagnostics without an automatic rewrite.
+`allowUsingIterationVar: true` silences this warning for a same-element `v-if` that reads a
+`v-for` variable. Linting only: Vue 3 still runs that `v-if` first, so the variable is unavailable;
+use a wrapping `<template v-for>` with a child `v-if`, or a computed list. Other conditions are
+still reported. The option neither enables the rule nor fixes code.
 
 ```ts
 import { defineConfig } from "@vizejs/vite-plugin/vite-plus";
@@ -361,10 +362,12 @@ Bad with this policy:
 <li v-for="item in items" v-if="showAll">{{ item.name }}</li>
 ```
 
-Good with this policy:
+Good in Vue 3, with or without this option:
 
 ```vue
-<li v-for="item in items" v-if="item.visible">{{ item.name }}</li>
+<template v-for="item in items" :key="item.id">
+  <li v-if="item.visible">{{ item.name }}</li>
+</template>
 ```
 
 ## `vue/require-component-registration`
@@ -399,8 +402,7 @@ For a family of globally registered components, `ignorePatterns` takes regular
 expressions, as eslint-plugin-vue `vue/no-undef-components` does: a tag is skipped
 when a pattern matches its authored name, its kebab-case form or its PascalCase
 form. `ignorePatterns: ["^C[A-Z]"]` skips `<CButton>` and `<c-toast>` and still
-reports `<Card>`. Patterns use Rust `regex` syntax; one that does not compile
-matches nothing.
+reports `<Card>`. Patterns use Rust `regex` syntax; one that does not compile matches nothing.
 
 Bad (unlisted component):
 

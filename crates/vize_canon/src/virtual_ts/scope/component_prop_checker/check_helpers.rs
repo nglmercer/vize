@@ -255,11 +255,11 @@ fn append_prop_check_helpers_text(
             "  type $ComponentCheckTail<C> = $IsGeneratedComponent<C> extends true ? $PublicComponentAttrs & Record<string, unknown> : Record<string, unknown>;\n",
         );
     }
-    // Abstract component constructors carry the same instance props as concrete
-    // constructors. Only an authored `any` instance has no prop contract; keep
-    // typed instances closed rather than opening every constructor's attrs.
+    // Abstract and concrete Vue constructors share their instance prop contract.
+    // Constructors without `$props`, such as HTMLElement registrations, have no
+    // Vue prop contract; keep their attributes open and declared Vue props typed.
     ts.push_str(
-        "  type $PublicProps<C> = C extends abstract new (...args: any[]) => infer __I ? $IsAny<__I> extends true ? Record<string, unknown> : __I extends { $props: infer __P } ? __P : {} : C extends (props: infer __P, ...args: any[]) => any ? __P : {};\n",
+        "  type $PublicProps<C> = C extends abstract new (...args: any[]) => infer __I ? $IsAny<__I> extends true ? Record<string, unknown> : __I extends { $props: infer __P } ? __P : Record<string, unknown> : C extends (props: infer __P, ...args: any[]) => any ? __P : {};\n",
     );
     // The last constructor of an intersection (Nuxt's `IslandComponent<T>`)
     // answers for the component. One without the marker infers `unknown`: the
@@ -338,7 +338,7 @@ fn append_prop_check_helpers_text(
     // mapped props print as `{ readonly count: number; }` and the message
     // reads in the child's own terms, as vue-tsc's does.
     ts.push_str(
-        "  type $IsLibraryGenericExport<C> = C extends { __vizeCheck: any } | { readonly __vizeComponentMarker: true } ? false : C extends (...args: any[]) => infer __R ? 0 extends (1 & __R) ? false : '__ctx' extends keyof __R ? true : false : false;\n",
+        "  type $IsLibraryGenericExport<C> = C extends { __vizeCheck: any } | { readonly __vizeComponentMarker: true } ? false : C extends (...args: any[]) => infer __R ? 0 extends (1 & __R) ? false : '__ctx' extends keyof __R ? true : false : C extends (...args: any[]) => { __ctx?: unknown } ? true : false;\n",
     );
     ts.push_str(
         "  type $PropChecker<C, P, T = $ComponentCheckTail<C>> = $IsAny<C> extends true ? (props: { readonly [K in keyof P]: P[K] } & Record<string, unknown>) => void : C extends { __vizeCheck: infer __F } ? $IsAny<__F> extends true ? (props: { readonly [K in keyof P]: P[K] } & T) => void : unknown extends __F ? (props: { readonly [K in keyof P]: P[K] } & T) => void : __F extends (...args: any[]) => any ? __F : (props: { readonly [K in keyof P]: P[K] } & T) => void : $IsLibraryGenericExport<C> extends true ? [keyof { [K in keyof T as string extends K ? never : K]: 0 }] extends [never] ? C | ((props: T) => void) : C : (props: { readonly [K in keyof P]: P[K] } & T) => void;\n",
@@ -358,7 +358,7 @@ fn append_prop_check_helpers_text(
             "  type $InvalidFallthroughSpreadKeys<P, F, A> = { [K in keyof A]-?: K extends keyof P | keyof $KebabProps<P> ? never : K extends keyof F ? $IsAny<A[K]> extends true ? never : A[K] extends F[K] ? never : K extends \"id\" ? A[K] extends string | number ? never : K : K : never }[keyof A];\n",
         );
         ts.push_str(
-            "  type $FallthroughSpreadGuard<C, P, A, __K = $InvalidFallthroughSpreadKeys<P, $FallthroughProps<C>, A>> = [__K] extends [never] ? unknown : { readonly __vizeInvalidFallthroughSpreadValues: __K };\n",
+            "  type $FallthroughSpreadGuard<C, P, A, __K = $InvalidFallthroughSpreadKeys<P, $FallthroughProps<C>, A>> = string extends keyof P ? unknown : [__K] extends [never] ? unknown : { readonly [K in __K & keyof $FallthroughProps<C>]?: $FallthroughProps<C>[K] };\n",
         );
         crate::virtual_ts::generated_names::push_lib_text(
             ts,

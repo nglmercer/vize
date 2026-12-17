@@ -102,7 +102,7 @@ fn vapor_sfc_default_export_is_a_vapor_component() {
                 "src/main.ts",
                 2345,
                 "12:16",
-                "Type '$ComponentInstance' is missing the following properties from type 'VaporComponentInstance<{} & ReservedProps & AllowedComponentProps & ComponentCustomProps, {}, StaticSlots, Record<string, any>, Block, {}>': vapor, uid, type, root, and 29 more.",
+                "Type 'VdomInstance' is missing the following properties from type 'VaporComponentInstance<{} & ReservedProps & AllowedComponentProps & ComponentCustomProps, {}, StaticSlots, Record<string, any>, Block, {}>': vapor, uid, type, root, and 29 more.",
             ),
         ]
     );
@@ -185,7 +185,7 @@ fn vapor_sfc_with_a_required_slot_is_a_component() {
                 "src/main.ts",
                 2741,
                 "19:14",
-                "19:14:error Property 'default' is missing in type '{}' but required in type '$Slots'.",
+                "19:14:error Property 'default' is missing in type '{}' but required in type 'Slots'.",
             ),
         ]
     );

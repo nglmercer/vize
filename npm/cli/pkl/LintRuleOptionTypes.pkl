@@ -59,6 +59,9 @@ class MaxTemplateDepthOptions {
   maxDepth: Int? = null
 }
 
+/// `vue/next-tick-style`: await the returned Promise, or pass one callback.
+typealias NextTickStyle = "promise" | "callback"
+
 typealias RestrictedNames = String | Listing<String>
 
 /// `vue/no-restricted-html-elements`: element names that share a message.
@@ -325,11 +328,49 @@ class NoVHtmlOptions {
   ignorePattern: String? = null
 }
 
+class NoUnusedVarsOptions {
+  ignorePattern: String? = null
+}
+
+/// eslint-plugin-vue attribute group names for `vue/attribute-order`.
+typealias AttributeOrderGroup =
+  "DEFINITION"
+  | "LIST_RENDERING"
+  | "CONDITIONALS"
+  | "RENDER_MODIFIERS"
+  | "GLOBAL"
+  | "UNIQUE"
+  | "SLOT"
+  | "TWO_WAY_BINDING"
+  | "OTHER_DIRECTIVES"
+  | "OTHER_ATTR"
+  | "ATTR_DYNAMIC"
+  | "ATTR_STATIC"
+  | "ATTR_SHORTHAND_BOOL"
+  | "EVENTS"
+  | "CONTENT"
+
+class AttributeOrderOptions {
+  order: Listing<AttributeOrderGroup | Listing<AttributeOrderGroup>>? = null
+  alphabetical: Boolean = false
+  sortLineLength: Boolean = false
+  ignoreVBindObject: Boolean = false
+}
+
 /// `linter.tailwind`: the Tailwind v4 CSS entry, or one entry per file glob, and the
 /// helper functions whose arguments are class lists.
 class TailwindSettings {
   entry: (String | Mapping<String, String>)? = null
   callees: Listing<String>? = null
+}
+
+class TailwindClassPattern {
+  pattern: String
+  message: String? = null
+}
+
+class TailwindRestrictedClassesOptions {
+  restrict: Listing<String | TailwindClassPattern>? = null
 }
 
 class TailwindUnknownClassesOptions {

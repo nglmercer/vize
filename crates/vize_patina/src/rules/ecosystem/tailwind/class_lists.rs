@@ -10,13 +10,15 @@
 use crate::ir::ByteRange;
 use crate::markup::{MarkupBinding, MarkupBindingKind, MarkupElement};
 use oxc_ast::ast::{
-    CallExpression, Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, PropertyKey,
-    TemplateLiteral,
+    CallExpression, Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, Program,
+    PropertyKey, TemplateLiteral,
 };
 use oxc_ast_visit::{Visit, walk};
 use oxc_span::Span;
 use oxc_syntax::operator::BinaryOperator;
 use vize_l0::String;
+
+mod key_fixes;
 
 /// Helper functions whose arguments are class lists unless configured.
 const DEFAULT_CALLEES: &[&str] = &[
@@ -61,6 +63,8 @@ pub(super) struct ClassList<'a> {
     pub(super) trailing: Edge,
     /// A static `class="..."` value, the only list that may wrap lines.
     pub(super) attribute: bool,
+    /// Duplicate/whitespace edits must not merge this object key with a sibling.
+    pub(super) normalization_fix_safe: bool,
 }
 
 impl<'a> ClassList<'a> {
@@ -102,10 +106,14 @@ pub(super) fn runs(text: &str) -> impl Iterator<Item = (usize, usize, bool)> + '
 }
 
 /// Collect every class list written on `element`.
+///
+/// `read_spreads` also collects the keys of object spreads. Their outer
+/// sibling keys are unknown, so normalization fixes stay disabled for them.
 pub(super) fn collect<'a>(
     source: &'a str,
     element: &MarkupElement<'a>,
     callees: &Callees,
+    read_spreads: bool,
     lists: &mut Vec<ClassList<'a>>,
 ) {
     element.walk_bindings(&mut |binding| match binding.kind() {
@@ -122,6 +130,7 @@ pub(super) fn collect<'a>(
                 source,
                 authored_range: &|span| expression.authored_range(span),
                 callees,
+                read_spreads,
                 lists: &mut *lists,
             };
             if binding.is_unqualified_arg_exact("class") {
@@ -132,6 +141,29 @@ pub(super) fn collect<'a>(
         }
         _ => {}
     });
+}
+
+/// Reuse the module's shared parse, collecting only configured helper calls.
+/// Standalone spans already address the authored source, so escapes and
+/// interpolated partial classes keep the same refusal rules as templates.
+pub(super) fn collect_program<'s>(
+    source: &'s str,
+    program: &Program<'_>,
+    callees: &Callees,
+) -> Vec<ClassList<'s>> {
+    let mut lists = Vec::new();
+    Collector {
+        source,
+        authored_range: &|span| {
+            source.get(span.start as usize..span.end as usize)?;
+            Some(ByteRange::new(span.start, span.end))
+        },
+        callees,
+        read_spreads: false,
+        lists: &mut lists,
+    }
+    .visit_program(program);
+    lists
 }
 
 /// The value of `class="..."` when its authored text is its value.
@@ -160,6 +192,7 @@ fn static_class<'a>(source: &'a str, binding: &MarkupBinding<'a>) -> Option<Clas
         leading: Edge::Open,
         trailing: Edge::Open,
         attribute: true,
+        normalization_fix_safe: true,
     })
 }
 
@@ -167,9 +200,10 @@ fn static_class<'a>(source: &'a str, binding: &MarkupBinding<'a>) -> Option<Clas
 enum Mode {
     /// A `:class` value: object keys are classes.
     Binding,
-    /// A helper argument: object keys are classes only when their value is a
-    /// condition; otherwise the value holds classes (`cva` and `tv` variants).
+    /// A condition-map helper argument: object keys are classes.
     Helper,
+    /// A `cva`/`tv` configuration: variant property values hold classes.
+    Variants,
 }
 
 struct Collector<'s, 'e, 'l> {
@@ -177,6 +211,8 @@ struct Collector<'s, 'e, 'l> {
     /// Maps a span of the retained expression to its authored range.
     authored_range: &'e dyn Fn(Span) -> Option<ByteRange>,
     callees: &'e Callees,
+    /// Whether object spread keys are collected (see [`collect`]).
+    read_spreads: bool,
     lists: &'l mut Vec<ClassList<'s>>,
 }
 
@@ -237,12 +273,21 @@ impl<'s> Collector<'s, '_, '_> {
     }
 
     fn object(&mut self, object: &ObjectExpression<'_>, mode: Mode) {
-        for entry in &object.properties {
+        for (index, entry) in object.properties.iter().enumerate() {
             let ObjectPropertyKind::ObjectProperty(property) = entry else {
+                if let ObjectPropertyKind::SpreadProperty(spread) = entry
+                    && self.read_spreads
+                {
+                    let first = self.lists.len();
+                    self.object_spread(&spread.argument, mode);
+                    for list in self.lists.iter_mut().skip(first) {
+                        list.normalization_fix_safe = false;
+                    }
+                }
                 continue;
             };
             let key = property.key.static_name();
-            if mode == Mode::Helper && holds_classes(&property.value) {
+            if mode == Mode::Variants && holds_classes(&property.value) {
                 match key.as_deref() {
                     Some("defaultVariants") => {}
                     Some("compoundVariants" | "compoundSlots") => {
@@ -252,6 +297,7 @@ impl<'s> Collector<'s, '_, '_> {
                 }
                 continue;
             }
+            let first = self.lists.len();
             match &property.key {
                 PropertyKey::StaticIdentifier(identifier) if !property.computed => {
                     self.authored(
@@ -273,7 +319,34 @@ impl<'s> Collector<'s, '_, '_> {
                     }
                 }
             }
+            let safe = key_fixes::normalization_fix_safe(object, index);
+            for list in self.lists.iter_mut().skip(first) {
+                list.normalization_fix_safe = safe;
+            }
             self.visit_expression(&property.value);
+        }
+    }
+
+    /// Object spreads contribute object keys, not the values of strings or
+    /// arrays (which would become numeric property names). Keep helper calls
+    /// discoverable without treating those unrelated values as class keys.
+    fn object_spread(&mut self, expression: &Expression<'_>, mode: Mode) {
+        match expression.get_inner_expression() {
+            Expression::ObjectExpression(object) => self.object(object, mode),
+            Expression::ConditionalExpression(conditional) => {
+                self.visit_expression(&conditional.test);
+                self.object_spread(&conditional.consequent, mode);
+                self.object_spread(&conditional.alternate, mode);
+            }
+            Expression::LogicalExpression(logical) => {
+                if logical.operator == LogicalOperator::And {
+                    self.visit_expression(&logical.left);
+                } else {
+                    self.object_spread(&logical.left, mode);
+                }
+                self.object_spread(&logical.right, mode);
+            }
+            other => self.visit_expression(other),
         }
     }
 
@@ -328,18 +401,25 @@ impl<'s> Collector<'s, '_, '_> {
                 leading,
                 trailing,
                 attribute: false,
+                normalization_fix_safe: true,
             });
         }
     }
 
     fn is_callee(&self, call: &CallExpression<'_>) -> bool {
-        let name = match call.callee.get_inner_expression() {
-            Expression::Identifier(identifier) => identifier.name.as_str(),
-            Expression::StaticMemberExpression(member) => member.property.name.as_str(),
-            _ => return false,
+        let Some(name) = callee_name(call) else {
+            return false;
         };
         self.callees.contains(name)
     }
+}
+
+fn callee_name<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
+    Some(match call.callee.get_inner_expression() {
+        Expression::Identifier(identifier) => identifier.name.as_str(),
+        Expression::StaticMemberExpression(member) => member.property.name.as_str(),
+        _ => return None,
+    })
 }
 
 /// Whether a helper argument's property value holds classes rather than
@@ -359,14 +439,20 @@ fn holds_classes(value: &Expression<'_>) -> bool {
 }
 
 impl<'a> Visit<'a> for Collector<'_, '_, '_> {
+    skip_type_syntax!('a);
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if !self.is_callee(call) {
             walk::walk_call_expression(self, call);
             return;
         }
-        for argument in &call.arguments {
+        for (index, argument) in call.arguments.iter().enumerate() {
+            let mode = match (callee_name(call), index) {
+                (Some("cva"), 1) | (Some("tv"), 0) => Mode::Variants,
+                _ => Mode::Helper,
+            };
             match argument.as_expression() {
-                Some(argument) => self.value(argument, Mode::Helper, Edge::Open),
+                Some(argument) => self.value(argument, mode, Edge::Open),
                 None => walk::walk_argument(self, argument),
             }
         }

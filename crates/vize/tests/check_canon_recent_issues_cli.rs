@@ -3,6 +3,10 @@
 #![expect(clippy::disallowed_types, reason = "fixtures use std strings")]
 use crate::support::corsa_requirement;
 
+mod augmented_native_listener;
+mod global_html_element_contract;
+mod mixed_parameterless_slots;
+
 use std::{
     path::{Path, PathBuf},
     process::Command,

@@ -10,11 +10,11 @@
 //! toml = "0.9"
 //! ```
 //!
-//! Davinci P5-11a (TS-44 baselines): measures the resident `vize lsp` and
+//! Davinci P5-11a (TS-44 baselines): measures the resident language server (`vize-lsp`) and
 //! gates `docs/davinci/plan/budgets.toml [resource]`.
 //!
 //!   --measure  --preset <id> [--runs N] [--keystrokes K] [--idle-seconds S]
-//!              [--server <vize>] [--out <json>]   record one measurement
+//!              [--server <vize-lsp>] [--out <json>]   record one measurement
 //!   --check    --measurement <json>                every pinned ceiling holds
 //!   --validate                                     every number carries its methodology
 //!   --ratchet  <base budgets.toml>                 no ceiling loosened or dropped
@@ -48,6 +48,7 @@ const METRICS: &[(&str, &str)] = &[
     ("rss_idle_mib", "MiB"),
     ("idle_cpu_pct", "%"),
     ("server_binary_mib", "MiB"),
+    ("cli_binary_mib", "MiB"),
 ];
 /// Methodology every preset (its `methodology` inline table) and every metric entry must carry.
 const PRESET_FIELDS: &[&str] = &["machine", "project", "server_build", "command", "runs", "recorded_at", "recorded_run"];
@@ -144,8 +145,12 @@ fn validate(presets: &Presets) -> Vec<String> {
                 problems.push(format!("{preset}.{key}: a bare number has no methodology; use {{ {} }}", METRIC_FIELDS.join(", ")));
                 continue;
             };
-            for field in METRIC_FIELDS {
-                if entry.get(*field).is_none() {
+            for &field in METRIC_FIELDS {
+                if matches!(field, "ceiling" | "headroom") {
+                    if number(entry.get(field)).is_none_or(|value| !value.is_finite()) {
+                        problems.push(format!("{preset}.{key}.{field}: expected a finite number"));
+                    }
+                } else if entry.get(field).is_none() {
                     problems.push(format!("{preset}.{key}: missing methodology field `{field}`"));
                 }
             }
@@ -192,7 +197,7 @@ fn check(presets: &Presets, measurement: &Value) -> Vec<String> {
 
 /// Ceilings only tighten: a raised ceiling or headroom, or a dropped metric or preset, is a loosening.
 fn ratchet(base: &Presets, head: &Presets) -> Vec<String> {
-    let mut problems = Vec::new();
+    let mut problems = validate(head);
     for (preset, table) in base {
         let Some(current) = head.get(preset) else {
             problems.push(format!("{preset}: preset removed"));
@@ -268,6 +273,12 @@ fn measure(repo: &Path, args: &[String]) -> Result<(), String> {
     }
     let binary = std::fs::metadata(&server).map_err(|error| error.to_string())?.len();
     put("server_binary_mib", "file size of the measured server", vec![mib(binary)], Some(mib(binary)));
+    // The `vize` CLI ships beside `vize-lsp` from the same build and hands it `vize lsp`.
+    let cli = server.with_file_name(if cfg!(windows) { "vize.exe" } else { "vize" });
+    if cli != server {
+        let cli = std::fs::metadata(&cli).map_err(|error| format!("{}: {error}", cli.display()))?.len();
+        put("cli_binary_mib", "file size of the CLI beside the measured server", vec![mib(cli)], Some(mib(cli)));
+    }
     let output = json!({
         "preset": preset,
         "server": server.display().to_string(),

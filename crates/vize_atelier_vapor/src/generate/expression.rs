@@ -1,14 +1,17 @@
 use oxc_ast::ast as oxc_ast_types;
 use oxc_ast_visit::{
     Visit,
-    walk::{walk_assignment_target_property_identifier, walk_object_property},
+    walk::{
+        walk_assignment_target_property_identifier, walk_call_expression, walk_object_property,
+    },
 };
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 use oxc_syntax::scope::ScopeFlags;
+use vize_atelier_core::options::BindingType;
 use vize_atelier_core::steps::expression::ExpressionScope;
 use vize_atelier_core::steps::expression::is_template_global;
-use vize_carton::{String, ToCompactString};
+use vize_carton::{String, ToCompactString, cstr};
 
 use super::{context::GenerateContext, names::NameSet};
 
@@ -44,10 +47,23 @@ pub(super) fn resolve_with_oxc(ctx: &GenerateContext<'_>, expr: &str) -> Option<
         .is_ts
         .then(|| vize_atelier_core::steps::erase_typescript(expr, false));
     let expr = erased.as_deref().unwrap_or(expr);
+    // The authored dialect decides ambiguous text (`a < b > (c)` is a JS
+    // comparison); text that only parses as TypeScript keeps its historical
+    // TS resolution so a JavaScript source still retains its bytes.
+    resolve_in_dialect(ctx, expr, ctx.is_ts).or_else(|| {
+        if ctx.is_ts {
+            None
+        } else {
+            resolve_in_dialect(ctx, expr, true)
+        }
+    })
+}
+
+fn resolve_in_dialect(ctx: &GenerateContext<'_>, expr: &str, typescript: bool) -> Option<String> {
     let allocator = vize_atelier_core::expr_parse_probe::parse_arena();
     let source_type = SourceType::default()
         .with_module(true)
-        .with_typescript(true);
+        .with_typescript(typescript);
 
     let mut wrapped = String::with_capacity(expr.len() + 3);
     wrapped.push('(');
@@ -170,6 +186,7 @@ pub(super) struct ExpressionRewriteCollector<'a, 'ctx> {
     ctx: &'a GenerateContext<'ctx>,
     pub(super) rewrites: std::vec::Vec<Rewrite>,
     local_scopes: std::vec::Vec<NameSet>,
+    setup_call_receiver: bool,
 }
 
 impl<'a, 'ctx> ExpressionRewriteCollector<'a, 'ctx> {
@@ -178,6 +195,7 @@ impl<'a, 'ctx> ExpressionRewriteCollector<'a, 'ctx> {
             ctx,
             rewrites: std::vec::Vec::new(),
             local_scopes: std::vec::Vec::new(),
+            setup_call_receiver: ctx.setup_handler_receiver.is_some(),
         }
     }
 
@@ -194,11 +212,14 @@ impl<'a, 'ctx> ExpressionRewriteCollector<'a, 'ctx> {
             .any(|scope| scope.contains(name))
     }
 
+    fn is_free_reference(&self, name: &str) -> bool {
+        !self.is_local(name)
+            && !is_template_global(name)
+            && !matches!(name, "_ctx" | "$props" | "$slots" | "$attrs" | "$emit")
+    }
+
     fn replacement_for_identifier(&self, name: &str) -> Option<String> {
-        if self.is_local(name)
-            || is_template_global(name)
-            || matches!(name, "_ctx" | "$props" | "$slots" | "$attrs" | "$emit")
-        {
+        if !self.is_free_reference(name) {
             return None;
         }
 
@@ -219,6 +240,50 @@ impl<'a, 'ctx> ExpressionRewriteCollector<'a, 'ctx> {
         Some(resolved)
     }
 
+    /// Only an unqualified call changes its receiver when prefixed. Member
+    /// calls, such as `store.save()`, already call with their original receiver.
+    pub(super) fn setup_call_rewrite(&self, name: &str) -> Option<String> {
+        let receiver = self.ctx.setup_handler_receiver.as_deref()?;
+        if !self.is_free_reference(name)
+            || self.is_local(receiver)
+            || self.ctx.resolve_scope_binding(receiver).is_some()
+        {
+            return None;
+        }
+
+        let binding = self.ctx.binding_metadata?.bindings.get(name)?;
+        if !matches!(
+            binding,
+            BindingType::SetupConst
+                | BindingType::SetupReactiveConst
+                | BindingType::SetupMaybeRef
+                | BindingType::SetupRef
+                | BindingType::SetupLet
+                | BindingType::ExternalModule
+        ) || self.ctx.resolve_scope_binding(name).is_some()
+        {
+            return None;
+        }
+
+        self.ctx.uses_setup_handler_receiver.set(true);
+        Some(cstr!("{receiver}.{name}"))
+    }
+
+    pub(super) fn push_setup_callee_rewrite(
+        &mut self,
+        callee: &oxc_ast_types::IdentifierReference<'_>,
+    ) -> bool {
+        let Some(replacement) = self.setup_call_rewrite(callee.name.as_str()) else {
+            return false;
+        };
+        self.rewrites.push(Rewrite {
+            start: callee.span.start as usize,
+            end: callee.span.end as usize,
+            replacement,
+        });
+        true
+    }
+
     fn push_identifier_rewrite(&mut self, ident: &oxc_ast_types::IdentifierReference<'_>) {
         if let Some(replacement) = self.replacement_for_identifier(ident.name.as_str()) {
             self.rewrites.push(Rewrite {
@@ -233,6 +298,21 @@ impl<'a, 'ctx> ExpressionRewriteCollector<'a, 'ctx> {
 impl<'a, 'ctx> Visit<'_> for ExpressionRewriteCollector<'a, 'ctx> {
     fn visit_identifier_reference(&mut self, ident: &oxc_ast_types::IdentifierReference<'_>) {
         self.push_identifier_rewrite(ident);
+    }
+
+    fn visit_call_expression(&mut self, call: &oxc_ast_types::CallExpression<'_>) {
+        if self.setup_call_receiver
+            && let oxc_ast_types::Expression::Identifier(callee) =
+                call.callee.get_inner_expression()
+            && self.push_setup_callee_rewrite(callee)
+        {
+            for argument in &call.arguments {
+                self.visit_argument(argument);
+            }
+            return;
+        }
+
+        walk_call_expression(self, call);
     }
 
     fn visit_member_expression(&mut self, expr: &oxc_ast_types::MemberExpression<'_>) {

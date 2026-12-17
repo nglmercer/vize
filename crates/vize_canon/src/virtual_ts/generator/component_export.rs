@@ -7,7 +7,7 @@ use vize_croquis::Croquis;
 use super::emits::EmitsInfo;
 mod generic;
 mod named;
-use generic::{generic_check_props_param, slot_resolver_field};
+use generic::{generic_check_props_param, slot_resolvers};
 pub(super) use named::DefaultExport;
 
 pub(super) struct GenericComponentContract<'a> {
@@ -68,14 +68,16 @@ const VUE_COMPONENT_OPTIONS_MEMBERS_AFTER_SETUP: &str = "  render?: Function;
   __multiRoot?: boolean;
   __isKeepAlive?: boolean;
   __isBuiltIn?: boolean;
-};
-";
+}";
 
 /// Holds the common raw-source and forwarded-attrs contract without growing
 /// the compact string through another heap allocation.
 const FALLTHROUGH_COMPONENT_CONTRACT_CAPACITY: usize = 384;
 
-/// Emit the `$VueComponentOptions` alias the default export references.
+/// The alias an unnamed default export reaches its options through.
+const VUE_COMPONENT_OPTIONS: &str = "$VueComponentOptions";
+
+/// Emit the options object type the default export is intersected with.
 ///
 /// A generic SFC is *not* a `DefineComponent` for `vue-tsc`: it compiles to a
 /// bare generic function component, so member access on its value type reports
@@ -87,7 +89,7 @@ fn emit_vue_component_options_type(
     has_generic_params: bool,
     static_raw_props_ref: Option<&str>,
 ) {
-    ts.push_str("type $VueComponentOptions = {\n");
+    ts.push_str("{\n");
     if !has_generic_params {
         ts.push_str(COMPONENT_OPTIONS_INDEX_SIGNATURE);
     }
@@ -137,7 +139,7 @@ pub(super) fn emit_authored_component_aliases(
 
 #[expect(clippy::too_many_arguments, reason = "independent emitter inputs")]
 pub(super) fn emit_default_export_declaration(
-    ts: &mut crate::virtual_ts::TextBuf,
+    (ts, summary): (&mut crate::virtual_ts::TextBuf, &Croquis),
     emits_info: &EmitsInfo,
     generic_component_params: Option<GenericComponentContract<'_>>,
     (authored_default, has_normal_script_default): (AuthoredDefaultKind, bool),
@@ -151,7 +153,26 @@ pub(super) fn emit_default_export_declaration(
     ),
     export: named::DefaultExport<'_>,
 ) {
-    emit_vue_component_options_type(ts, generic_component_params.is_some(), static_raw_props_ref);
+    // A checked component prints by its own name, so its options join it
+    // inline instead of through one more module alias.
+    let inline_options = matches!(export, named::DefaultExport::Checked(_))
+        && generic_component_params
+            .as_ref()
+            .is_none_or(|contract| !contract.public_type.contains(VUE_COMPONENT_OPTIONS));
+    let mut options = crate::virtual_ts::TextBuf::default();
+    emit_vue_component_options_type(
+        &mut options,
+        generic_component_params.is_some(),
+        static_raw_props_ref,
+    );
+    if !inline_options {
+        append!(*ts, "type {VUE_COMPONENT_OPTIONS} = {options};\n");
+    }
+    let options = if inline_options {
+        options.as_str()
+    } else {
+        VUE_COMPONENT_OPTIONS
+    };
     let static_slots_ref =
         static_slots.then(|| crate::virtual_ts::generated_names::declared("$Slots"));
     let emit_props_static = emits_info.static_emit_props_field();
@@ -249,7 +270,9 @@ pub(super) fn emit_default_export_declaration(
         .flatten();
     // The original full type remains available to the equality guard.
     match (export, captured.as_ref()) {
-        (named::DefaultExport::Type(name), _) => append!(*ts, "type {name} = "),
+        (named::DefaultExport::Type(name) | named::DefaultExport::Checked(name), _) => {
+            append!(*ts, "type {name} = ");
+        }
         (_, Some(names)) => append!(*ts, "type {} = ", names.original),
         _ => ts.push_str("declare const __vize_component__: "),
     }
@@ -296,8 +319,13 @@ pub(super) fn emit_default_export_declaration(
             " "
         };
         let emit_props_separator = if emit_resolvers.is_empty() { "" } else { " " };
-        let slot_resolver =
-            slot_resolver_field(generic_decl, generic_names, slots_is_generic, props_type);
+        let slot_resolver = slot_resolvers(
+            summary,
+            generic_decl,
+            generic_names,
+            slots_is_generic,
+            props_type,
+        );
         let ref_resolver = ref_resolver_type
             .map(|resolver| vize_carton::cstr!("__vizeResolveRef?: {resolver}; "))
             .unwrap_or_default();
@@ -317,18 +345,15 @@ pub(super) fn emit_default_export_declaration(
         let event_map_separator = if event_map_static.is_empty() { "" } else { " " };
         append!(
             *ts,
-            "{{ {emit_props_static}{event_map_separator}{event_map_static} {component_contract_fields} }} & {authored_component}$ComponentConstructor & $VueComponentOptions",
+            "{{ {emit_props_static}{event_map_separator}{event_map_static} {component_contract_fields} }} & {authored_component}$Ctor & {options}",
         );
     } else if !component_contract_fields.trim().is_empty() {
         append!(
             *ts,
-            "{{ {component_contract_fields} }} & {authored_component}$ComponentConstructor & $VueComponentOptions",
+            "{{ {component_contract_fields} }} & {authored_component}$Ctor & {options}",
         );
     } else {
-        append!(
-            *ts,
-            "{authored_component}$ComponentConstructor & $VueComponentOptions",
-        );
+        append!(*ts, "{authored_component}$Ctor & {options}",);
     }
     if authored_default != AuthoredDefaultKind::None {
         ts.push_str(" : $AuthoredComponent");
@@ -336,16 +361,17 @@ pub(super) fn emit_default_export_declaration(
     ts.push_str(";\n");
     if let Some(names) = captured {
         names.emit(ts);
-    } else if let named::DefaultExport::Type(name) = export {
+    } else if let named::DefaultExport::Type(name) | named::DefaultExport::Checked(name) = export {
         append!(*ts, "declare const __vize_component__: {name};\n");
     }
 }
 
-/// The public names of a Content Mapper component, from its file: the
-/// exported value and its type. `export default` carries every meaning of
-/// the value's name, so the type takes its own.
+/// The public names of a component, from its file: its type and, for the
+/// Content Mapper, the exported value. `export default` carries every
+/// meaning of the value's name, so the type takes its own. Diagnostics print
+/// the component value by its type name instead of its generated members.
 pub(super) struct ComponentNames {
-    pub(super) value: String,
+    pub(super) value: Option<String>,
     pub(super) type_name: String,
 }
 
@@ -361,7 +387,15 @@ pub(super) fn names(
     generation: VirtualTsGenerationOptions<'_>,
     authored_script: Option<&str>,
 ) -> Option<ComponentNames> {
-    let component_name = generation.component_name?;
+    let Some(component_name) = generation.component_name else {
+        // A checking projection exports no named value; only its type is named.
+        let stem = generation.self_component_name?;
+        use crate::virtual_ts::generated_names::display;
+        return Some(ComponentNames {
+            value: None,
+            type_name: display::fresh_display_name(ts, &display::component_base(stem), "Component"),
+        });
+    };
     // Both names are declared at module scope after `__setup`, but lexical
     // resolution still exposes them inside that function. Only keep the
     // filename spelling when setup owns the same binding; otherwise
@@ -374,13 +408,13 @@ pub(super) fn names(
     let mut type_name = String::from(component_name);
     type_name.push_str("Component");
     Some(ComponentNames {
-        value: public_name(
+        value: Some(public_name(
             ts,
             String::from(component_name),
             "VueComponent",
             setup_binding,
             authored_script,
-        ),
+        )),
         type_name: public_name(ts, type_name, "", false, authored_script),
     })
 }
@@ -411,7 +445,10 @@ pub(super) fn default_export(
     names: Option<&ComponentNames>,
 ) -> Option<std::ops::Range<usize>> {
     crate::virtual_ts::generated_names::emit_forwarded_helpers(ts);
-    let Some(ComponentNames { value, .. }) = names else {
+    let Some(ComponentNames {
+        value: Some(value), ..
+    }) = names
+    else {
         ts.push_str("export default __vize_component__;\n");
         return None;
     };

@@ -82,8 +82,10 @@ export default defineConfig({}).withVue({
 | `vue/multi-word-component-names` | `{ ignores?: string[] }` | 組み込みの `App` と Vue コンポーネントの除外に加えるリストで、既定は空です。重複のない名前を完全一致で指定し、PascalCase の項目は kebab-case 表記も許可します。 |
 | `vue/no-use-v-if-with-v-for` | `{ allowUsingIterationVar?: boolean }` | 既定は `false` です。`true` では、同じ要素の `v-if` が `v-for` の反復変数を参照する場合だけ許可し、無関係な条件は引き続き報告します。 |
 | `ecosystem/tailwind-enforce-consistent-line-wrapping` | `{ printWidth?: number; classesPerLine?: number }` | `printWidth` の既定はフォーマッターの `printWidth` で、1 行あたりのクラス数の上限はありません。`linter.tailwind` のエントリーがあるファイルで、print width より長い静的な `class` の値を折り返します。[`linter.tailwind`](./options-template.md#tailwind-csslintertailwind) も参照してください。 |
+| `ecosystem/tailwind-no-restricted-classes` | `{ restrict?: Array<string \| { pattern: string; message?: string }> }` | 既定は空のリストで、制限を設定するまで何も報告しません。文字列は 1 つのクラス名に完全一致し、`pattern` は正規表現で、プロジェクト独自のメッセージを付けられます。最初に一致したエントリーが使われます。オプションだけではルールは有効になりません。 |
 | `ecosystem/tailwind-no-unknown-classes` | `{ ignore?: string[] }` | 既定は空のリストです。ほかの CSS が定義するクラスを正規表現で指定します。共有のエントリーとヘルパー名は [`linter.tailwind`](./options-template.md#tailwind-csslintertailwind) に書きます。 |
 | `vue/enforce-style-attribute` | `{ allow?: Array<"plain" \| "scoped" \| "module"> }` | 既定は `["scoped"]` です。許可する style ブロックのモードを指定します。 |
+| `vue/next-tick-style` | `"promise" \| "callback"` | 既定は `"promise"` で、`nextTick` を引数なしで呼び、返る Promise を await するか `.then` でつなぐことを要求します。`"callback"` は引数をちょうど 1 つ渡すことを要求します。`nextTick(() => focusInput())` は報告されません。`await nextTick(focusInput)` や `nextTick(focusInput).then(done)` のように Promise を await するか `.then` でつなぐ呼び出しは、引数が 1 つでも報告されます。ルールは引数の数だけを数え、引数が関数かどうかは検査しません。どちらのスタイルにも自動修正はありません。 |
 | `vue/no-restricted-syntax` | `Array<string \| { selector: string, message?: string }>` または `{ selectors?: Array<string \| { selector: string, message?: string }> }` | 既定は `[]` です。eslint-plugin-vue 形式で、vue-eslint-parser のテンプレート AST と各式の TS-ESTree ノードに対する esquery セレクターを、任意のメッセージとともに指定します。[対応するセレクターのサブセット](#vue-no-restricted-syntax-selectors)を参照してください。範囲外のセレクターは設定エラーになります。 |
 | `vue/no-restricted-html-elements` | `string \| Array<string \| { element: string \| string[]; message?: string }>` | 設定するまで何も検査しません。指定した名前のネイティブ要素を報告します。エントリの `message` は既定の `Unexpected use of forbidden element <name>.` を置き換えます。同じ要素を複数のエントリが指定している場合は、最初のエントリのメッセージを使います。[禁止する要素](#vue-no-restricted-html-elements)を参照してください。 |
 | `vue/no-restricted-v-on` | `string \| Array<string \| { argument: string; modifiers?: string[]; element?: string; message?: string }>` | 設定するまで何も検査しません。名前を指定すると、そのイベントのリスナーをすべて禁止します。オブジェクトのエントリは、`modifiers` をすべて持つリスナーだけを対象にし、`element` を指定した場合はその要素に限定します。`message` で独自のメッセージを指定できます。名前はリテラルとして扱います。[禁止するリスナー](#vue-no-restricted-v-on)を参照してください。 |
@@ -108,12 +110,14 @@ export default defineConfig({}).withVue({
 | `vue/v-slot-style` | `"shorthand" \| "longform"` または `{ atComponent?: SlotStyle; default?: SlotStyle; named?: "shorthand" \| "longform" }`（`SlotStyle` は `"v-slot"` も可） | 既定は `atComponent: "v-slot"`、`default: "shorthand"`、`named: "shorthand"` です。名前を消してしまうため、`named` では裸の `v-slot` を受け付けません。 |
 | `vue/attribute-hyphenation` | `"always" \| "never"` または `{ style?, ignore? }` | テンプレートのコンポーネントに渡す属性名の形式を指定します。[属性名のオプション](./options-attributes.md)を参照してください。 |
 | `vue/valid-v-slot` | `{ allowModifiers?: boolean }` | 既定は `false`。`true` では、名前付きスロットの修飾子を許可します。引数なしの修飾子や、そのスロット自身のプロパティに依存する動的な名前は報告します。 |
+| `vue/attribute-order` | `{ order?: Array<Group \| Group[]>; alphabetical?: boolean; sortLineLength?: boolean; ignoreVBindObject?: boolean }` | eslint-plugin-vue の `vue/attributes-order` と同じオプション名と既定値です。`order` の既定はスタイルガイドの順序で、指定しなかったグループは検査しません。[テンプレートのオプション](./options-template.md#vue-attribute-order)を参照してください。 |
 | `vue/no-duplicate-attributes` | `{ allowCoexistClass?: boolean; allowCoexistStyle?: boolean }` | どちらも既定は `true` で、eslint-plugin-vue と同じです。`false` にすると `class` と並んだ `:class`、`style` と並んだ `:style` を報告します。[テンプレートのオプション](./options-template.md#vue-no-duplicate-attributes)を参照してください。 |
 | `vue/no-multiple-template-root` | `{ disallowComments?: boolean }` | 既定は `false`。`true` ではテンプレートのルートに直接置かれたコメントも報告します。 |
 | `vue/no-lone-template` | `{ ignoreAccessible?: boolean }` | 既定は `false`。`true` では `id` か `ref` を持つ入れ子の `<template>` を許可します。 |
 | `vue/no-static-inline-styles` | `{ allowBinding?: boolean }` | 既定は `false`。`true` では静的な `style` 属性だけを報告し、`:style` 内の静的な値は報告しません。 |
 | `vue/no-unused-components` | `{ ignoreWhenBindingPresent?: boolean }` | 既定は `true` で、動的な `is` のバインディングがあるファイルでは報告しません。`false` では登録を検査します。 |
 | `vue/no-v-html` | `{ ignorePattern?: string }` | 既定値はありません。式が Rust の正規表現に一致する `v-html` は報告しません。[テンプレートのオプション](./options-template.md#vue-no-v-html)を参照してください。 |
+| `vue/no-unused-vars` | `{ ignorePattern?: string }` | eslint-plugin-vue と同じく既定値はなく、`_` で始まる別名も報告します。名前が Rust の正規表現に一致する未使用の `v-for` やスロットの別名は報告しません。[テンプレートのオプション](./options-template.md#vue-no-unused-vars)を参照してください。 |
 | `musea/prefer-design-tokens` | `{ tokens?: Array<{ path: string; value: string; tier?: string }> }` | トークンのデータを指定し、ルールを有効にするか、空でないトークンのリストで暗黙に選択した場合だけ報告します。`tier` の既定は `primitive` です。 |
 | `type/strict-boolean-expressions` | `{ allowString?: boolean; allowNumber?: boolean; allowNullableObject?: boolean; allowNullableBoolean?: boolean; allowNullableString?: boolean; allowNullableNumber?: boolean; allowNullableEnum?: boolean; allowAny?: boolean }` | `allowString`、`allowNumber`、`allowNullableObject` の既定は `true`、その他は `false` です。ルールを明示的に有効にする必要があります。 |
 | `type/no-confusing-void-expression` | `{ ignoreArrowShorthand?: boolean; ignoreVoidOperator?: boolean; ignoreVoidReturningFunctions?: boolean }` | typescript-eslint と同じく、3 つとも既定は `false` です。`ignoreArrowShorthand` で `() => voidCall()` を許可します。 |
@@ -337,10 +341,12 @@ defineOptions({ name: "my-component" });
 
 ## `vue/no-use-v-if-with-v-for`
 
-同じ要素の `v-if` でループ項目を意図的に絞り込むプロジェクトでは、
-`allowUsingIterationVar` を `true` にします。`v-for` の反復変数を参照しない条件は
-引き続き報告され、このオプションだけではルールを有効にしません。upstream のルールは
-自動修正に対応していないため、この設定も診断のみを行います。
+`allowUsingIterationVar` を `true` にすると、`<li v-for="item in items" v-if="item.visible">` のように
+同じ要素の `v-if` が `v-for` の反復変数を参照しても警告しません。変わるのは lint だけで、Vue 3 では
+同じ要素の `v-if` が `v-for` より先に評価されるため、そこでは `item` を参照できません。ループ項目で
+絞り込むには、外側の `<template>` に `v-for`、子要素に `v-if` を指定するか、算出リストを使います。
+反復変数を参照しない条件は引き続き報告されます。このオプションはルールを有効にせず、自動修正も
+行いません。
 
 ```ts
 import { defineConfig } from "@vizejs/vite-plugin/vite-plus";
@@ -363,10 +369,12 @@ export default defineConfig({}).withVue({
 <li v-for="item in items" v-if="showAll">{{ item.name }}</li>
 ```
 
-この設定で許可される例：
+Vue 3 で動く良い例（このオプションは不要です）：
 
 ```vue
-<li v-for="item in items" v-if="item.visible">{{ item.name }}</li>
+<template v-for="item in items" :key="item.id">
+  <li v-if="item.visible">{{ item.name }}</li>
+</template>
 ```
 
 ## `vue/require-component-registration`

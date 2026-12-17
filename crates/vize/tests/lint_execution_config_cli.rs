@@ -1,6 +1,10 @@
 //! Configured cross-file checks and warning limits match their CLI counterparts.
 #![cfg(test)]
 #![expect(clippy::disallowed_types, reason = "subprocess fixture reports")]
+mod grouped_optional_model;
+mod tailwind_restricted_helpers;
+mod tailwind_standalone_helpers;
+
 use crate::support::config_refusal;
 use crate::support::vite_config;
 use serde_json::{Value, json};
@@ -272,3 +276,5 @@ fn explicit_config_basename_does_not_change_vite_shape() {
         2,
     );
 }
+
+mod tailwind_restrictions;

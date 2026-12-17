@@ -20,6 +20,8 @@ pub use references::{
 };
 mod jsx_files;
 mod literal_roots;
+mod program_root_order;
+pub(super) use program_root_order::AmbientOrder;
 mod remap;
 mod vue_alias;
 pub(in crate::batch::virtual_project) mod vue_compiler_options;
@@ -172,6 +174,11 @@ impl VirtualProject {
         // real-tree `files`/`include` entries into the virtual program.
         let flattened = self.load_compiler_options_flattened(original_tsconfig.as_deref())?;
         let mut compiler_options = flattened.options;
+        compiler_options_snapshot::anchor_relative_types(
+            &mut compiler_options,
+            original_tsconfig.as_deref(),
+            Some(self),
+        );
 
         // Capture the original path-alias map and type roots before stripping
         // path-sensitive options, so they can be re-anchored into the virtual
@@ -200,6 +207,9 @@ impl VirtualProject {
         // The mirror owns only virtual/support files; `composite` would make
         // normal imports look like project-build membership errors (TS6307).
         compiler_options.remove("composite");
+        super::option_probe::normalize_import_emit_mode(&mut compiler_options, || {
+            super::option_probe::installed_typescript_major(&self.project_root)
+        });
         normalize_native_removed_options(&mut compiler_options);
         if self.requires_arbitrary_extensions() || preserved_arbitrary_extensions {
             compiler_options.insert("allowArbitraryExtensions".into(), Value::Bool(true));
@@ -416,6 +426,7 @@ impl VirtualProject {
         }
         includes.sort();
         includes.dedup();
+        self.order_program_root_includes(&mut includes);
         includes
     }
 }

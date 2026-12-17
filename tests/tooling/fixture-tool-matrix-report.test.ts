@@ -56,12 +56,12 @@ test("fixture tool matrix plans every registered project across all four require
     assert.match(markdown, /\bRequested\b/);
     assert.match(markdown, /\bTransitive Authored\b/);
     assert.match(markdown, /\bTransitive Dependencies\b/);
-    // vuetify and lx-music-desktop each add one `<project>@<target>` typecheck unit.
+    // Scalar adds ten typecheck units. Buefy, Vuetify, lx-music-desktop and shadcn-vue add one each.
     assert.equal(report.summary.projectCount, 150);
     assert.equal(report.summary.toolCount, 4);
-    assert.equal(report.summary.runCount, 602);
-    assert.equal(report.summary.plannedRuns, 602);
-    assert.equal(report.projects.length, 152);
+    assert.equal(report.summary.runCount, 614);
+    assert.equal(report.summary.plannedRuns, 614);
+    assert.equal(report.projects.length, 164);
     for (const project of report.projects) {
       assert.deepEqual(
         project.runs.map((entry: { tool: string }) => entry.tool),
@@ -75,6 +75,111 @@ test("fixture tool matrix plans every registered project across all four require
         assert.equal(entry.coverage, null);
       }
     }
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+});
+
+/** Splits a displayed POSIX command into its arguments, honouring single and double quotes. */
+function shellArgs(command: string): string[] {
+  const args: string[] = [];
+  for (const [, single, double, bare] of command.matchAll(
+    /'((?:[^']|'\\'')*)'|"((?:[^"\\]|\\.)*)"|(\S+)/gu,
+  )) {
+    args.push(
+      single !== undefined
+        ? single.replaceAll("'\\''", "'")
+        : double !== undefined
+          ? double.replace(/\\(.)/gu, "$1")
+          : bare,
+    );
+  }
+  return args;
+}
+
+/** The corpus operands and `--tsconfig` value of a displayed `check` command, in any option order. */
+function checkInputs(command: string): { operands: string[]; tsconfig: string | undefined } {
+  const args = shellArgs(command);
+  const rest = args.slice(args.indexOf("check") + 1);
+  const operands: string[] = [];
+  let tsconfig: string | undefined;
+  for (let index = 0; index < rest.length; index += 1) {
+    const arg = rest[index];
+    if (arg === "--tsconfig") tsconfig = rest[++index];
+    else if (arg.startsWith("--tsconfig=")) tsconfig = arg.slice("--tsconfig=".length);
+    else if (arg === "--format") index += 1;
+    else if (!arg.startsWith("-")) operands.push(arg);
+  }
+  return { operands, tsconfig };
+}
+
+test("shadcn-vue keeps every original glob and checks the Nuxt app with its own config", () => {
+  const { outputDir, result } = run(["--dry-run", "--project", "shadcn-vue"]);
+  try {
+    assert.equal(result.status, 0, result.stderr);
+    const { projects } = JSON.parse(fs.readFileSync(path.join(outputDir, "summary.json"), "utf8"));
+    const [rootProject, app] = projects;
+    assert.equal(projects.length, 2);
+    assert.equal(rootProject.id, "shadcn-vue");
+    assert.equal(app.id, "shadcn-vue@v4");
+    const check = rootProject.runs.find((entry: { tool: string }) => entry.tool === "typechecker");
+    assert.deepEqual(checkInputs(check.command), {
+      operands: ["deprecated/www/**/*.vue", "packages/**/*.vue", "templates/**/*.vue"],
+      tsconfig: "tsconfig.json",
+    });
+    assert.equal(app.runs.length, 1);
+    assert.deepEqual(checkInputs(app.runs[0].command), {
+      operands: ["apps/**/*.vue"],
+      tsconfig: "apps/v4/tsconfig.json",
+    });
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+});
+
+test("Scalar checks each @/ import against its own package or web app config", () => {
+  const { outputDir, result } = run(["--dry-run", "--project", "scalar", "--tool", "typechecker"]);
+  try {
+    assert.equal(result.status, 0, result.stderr);
+    const { projects } = JSON.parse(fs.readFileSync(path.join(outputDir, "summary.json"), "utf8"));
+    const inputs = new Map<string, ReturnType<typeof checkInputs>>();
+    for (const project of projects) {
+      assert.equal(project.runs.length, 1);
+      inputs.set(project.id, checkInputs(project.runs[0].command));
+    }
+    assert.equal(projects.length, 11);
+    assert.deepEqual(inputs.get("scalar"), {
+      operands: [
+        "examples/ssg/**/*.vue",
+        "examples/web/**/*.vue",
+        "integrations/nuxt/**/*.vue",
+        "packages/draggable/**/*.vue",
+        "packages/openapi-to-markdown/**/*.vue",
+        "packages/react-renderer/**/*.vue",
+        "packages/use-toasts/**/*.vue",
+      ],
+      tsconfig: "tsconfig.json",
+    });
+    for (const name of [
+      "agent-chat",
+      "api-client",
+      "api-reference",
+      "blocks",
+      "components",
+      "icons",
+      "pre-post-request-scripts",
+      "sidebar",
+      "use-codemirror",
+    ]) {
+      assert.deepEqual(inputs.get(`scalar@${name}`), {
+        operands: [`packages/${name}/**/*.vue`],
+        tsconfig: `packages/${name}/tsconfig.json`,
+      });
+    }
+    assert.deepEqual(inputs.get("scalar@scalar-app"), {
+      operands: ["projects/scalar-app/**/*.vue"],
+      tsconfig: "projects/scalar-app/tsconfig.web.json",
+    });
   } finally {
     fs.rmSync(outputDir, { recursive: true, force: true });
   }
@@ -311,7 +416,7 @@ test("fixture tool matrix shards every project exactly once with balanced sizes"
       fs.rmSync(outputDir, { recursive: true, force: true });
     }
   }
-  assert.equal(projectIds.size, 152);
+  assert.equal(projectIds.size, 164);
   assert.deepEqual(
     [...new Set(shardSizes)].sort((a, b) => a - b),
     [13, 14],
@@ -359,5 +464,33 @@ test("fixture tool matrix rejects invalid shard bounds", () => {
     } finally {
       fs.rmSync(outputDir, { recursive: true, force: true });
     }
+  }
+});
+
+test("a prepared checker target cannot pass with a configuration-only result", () => {
+  const fakeDir = fs.mkdtempSync(path.join(os.tmpdir(), "vize-prepared-checker-"));
+  const executable = path.join(fakeDir, "fake-vize.cjs");
+  fs.writeFileSync(
+    executable,
+    readToolingProgram("commands/fixture-tool-matrix-typechecker/report-alias-overlap.cjs"),
+    { mode: 0o755 },
+  );
+  const { outputDir, result } = run([
+    "--project",
+    "create-vue",
+    "--tool",
+    "typechecker",
+    "--vize-bin",
+    executable,
+  ]);
+  try {
+    const report = JSON.parse(fs.readFileSync(path.join(outputDir, "summary.json"), "utf8"));
+    assert.equal(report.summary.configurationRuns, 1);
+    assert.equal(report.projects[0].runs[0].status, "configuration");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /create-vue.*configuration/u);
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+    fs.rmSync(fakeDir, { recursive: true, force: true });
   }
 });

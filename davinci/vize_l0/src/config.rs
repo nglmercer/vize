@@ -14,8 +14,8 @@ pub use document::ConfigDocument;
 pub use model::{
     AllowListOptions, AnchorHasContentOptions, ArrowParens, AttributeHyphenationConfig,
     AttributeHyphenationOptions, AttributeSortOrder, AwaitThenableOptions, BlockLangBlock,
-    BlockLangNames, BlockLangOptions, BlockSpacing, CallAfterAwaitOptions, CallAfterAwaitSpec,
-    ChecksConditionalsOptions, ChecksVoidReturnOptions, CompilerConfigEntry,
+    BlockLangNames, BlockLangOptions, BlockSpacing, BooleanDefaultPolicy, CallAfterAwaitOptions,
+    CallAfterAwaitSpec, ChecksConditionalsOptions, ChecksVoidReturnOptions, CompilerConfigEntry,
     CompilerConfigEntryWithScript, CompilerPropsDestructure, ComponentDefinitionNameCasingStyle,
     ComponentNameInTemplateCasingOptions, ConfigEntryFiles, ConfigEntryIgnore,
     ConfigExperimentalVueFlags, ConfigFeatureFlags, ConfigLintRuleOptions,
@@ -32,8 +32,8 @@ pub use model::{
     LinterConfigPlanWithRuleOptions, LinterExecutionOptions, LinterFeatureFlags, LspConfig,
     MaxLinesOptions, MaxLinesPerBlockOptions, MaxPropsOptions, MaxTemplateDepthOptions,
     MultiWordComponentNamesOptions, MuseaDesignToken, MuseaPreferDesignTokensOptions,
-    MustacheInterpolationSpacingStyle, NoBareStringsInTemplateOptions, NoBaseToStringOptions,
-    NoConfusingVoidExpressionOptions, NoDuplicateTypeConstituentsOptions,
+    MustacheInterpolationSpacingStyle, NextTickStyleOption, NoBareStringsInTemplateOptions,
+    NoBaseToStringOptions, NoConfusingVoidExpressionOptions, NoDuplicateTypeConstituentsOptions,
     NoFloatingPromisesOptions, NoMeaninglessVoidOperatorOptions, NoMisusedPromisesOptions,
     NoMutatingPropsOptions, NoRestrictedGlobalsOptions, NoRestrictedMembersOptions,
     NoRestrictedSyntaxOptions, NoUnnecessaryBooleanLiteralCompareOptions,
@@ -60,9 +60,11 @@ pub use model::{
     WarnCustomDirectiveOptions, esquery,
 };
 pub use model::{
-    NoDuplicateAttributesOptions, NoLoneTemplateOptions, NoMultipleTemplateRootOptions,
-    NoStaticInlineStylesOptions, NoUnusedComponentsOptions, NoVHtmlOptions, TemplateRuleOptions,
+    AttributeOrderEntry, AttributeOrderGroup, AttributeOrderOptions, NoDuplicateAttributesOptions,
+    NoLoneTemplateOptions, NoMultipleTemplateRootOptions, NoStaticInlineStylesOptions,
+    NoUnusedComponentsOptions, NoUnusedVarsOptions, NoVHtmlOptions, TemplateRuleOptions,
 };
+pub use model::{TailwindClassPattern, TailwindClassRestriction, TailwindRestrictedClassesOptions};
 pub use model::{
     TailwindEntry, TailwindLineWrappingOptions, TailwindRuleOptions, TailwindSettings,
     TailwindUnknownClassesOptions,

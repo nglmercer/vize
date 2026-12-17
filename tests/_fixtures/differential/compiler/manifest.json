@@ -473,6 +473,96 @@
       }
     },
     {
+      "id": "compiler/project/imported-props-conditional-config-13044",
+      "state": "active",
+      "targets": [
+        "ssr"
+      ],
+      "inputs": {
+        "root": "imported-props-conditional-config-13044",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "role": "entry",
+            "sha256": "c8d4320c8f99ab8456c47a358a0bc5f00a7fe9a8aba240fdfe7872a712f0fba9"
+          },
+          {
+            "path": "tsconfig.json.txt",
+            "role": "config",
+            "sha256": "b1fc5d9d294e1ef4b46bc7a4fe588b53a7660e7fa9d160d34fd8beb60413bbe9"
+          },
+          {
+            "path": "lib.package.json.txt",
+            "role": "dependency",
+            "sha256": "a111fa69c52af5e7d924eab932e487c0dcbae5dded4f98ad27ef78f495d29a29"
+          },
+          {
+            "path": "lib.index.ts.txt",
+            "role": "dependency",
+            "sha256": "560ad6555a99b5e53f506ebf7870c6a73c8cd2c03b0d3480a1fe70f88d89d9a5"
+          },
+          {
+            "path": "lib.runtime.js.txt",
+            "role": "dependency",
+            "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+          },
+          {
+            "path": "policy.package.json.txt",
+            "role": "dependency",
+            "sha256": "354df247e79048eddd458225f471faeb01966ef3541f2a512535d6eb9685ea6b"
+          },
+          {
+            "path": "policy.source.json.txt",
+            "role": "dependency",
+            "sha256": "f0ecafc8f4e5d491c7655f955de585008e599fb920c33b5de50111026a989793"
+          },
+          {
+            "path": "policy.tsconfig.json.txt",
+            "role": "dependency",
+            "sha256": "fbdb0715d8e390671a91d466ec4f1d74576da571227af4237b9d12b4ecf278da"
+          }
+        ]
+      },
+      "reference": {
+        "path": "imported-props-conditional-config-13044/module.expected.txt",
+        "sha256": "ac78bc5a1b70cffca7bdc5e72307ab4855c22a943f7a81f1a64e884ed5b0167b",
+        "source": "The macro-export-conditions-11918 project with its compiler options supplied directly selects the same source interface. Compare the complete SSR module including required label and optional count."
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-project-v1",
+        "native": null,
+        "reasons": {
+          "native": "This project captures CLI SSR output. Bundler consumers are verified separately."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-project-module-bytes-v1",
+        "scriptLang": "ts",
+        "requiredFacets": [
+          "code",
+          "css",
+          "errors",
+          "warnings",
+          "macro_artifacts"
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "compiler-cli-ssr-project-v1 project inputs with custom conditions inherited through a conditional tsconfig export"
+          }
+        ]
+      }
+    },
+    {
       "id": "compiler/project/imported-props-module-scoped-names",
       "state": "active",
       "targets": ["ssr"],
@@ -821,6 +911,54 @@
       }
     },
     {
+      "id": "compiler/project/imported-ref-slots-14815",
+      "state": "active",
+      "targets": ["ssr"],
+      "inputs": {
+        "root": "imported-ref-slots-14815",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "role": "entry",
+            "sha256": "cf4764914eae5be40fec10d5f8b66e222b129d942be8f132527843c4632afe6d"
+          },
+          {
+            "path": "types.ts.txt",
+            "role": "dependency",
+            "sha256": "78b1fbe5d2574b724821d48446d477b70499e9c9f28c55cd6774f299466eab58"
+          }
+        ]
+      },
+      "reference": {
+        "path": "imported-ref-slots-14815/module.expected.txt",
+        "sha256": "ed86486f7fb3317928e27a81b26eb4e075852096f870f32c93b96d46235c8955",
+        "source": "Same runtime contract as compiler/sfc/closed-generic-slot-world-14770: the imported Slots<T> and Ref<T> types in #14815 must erase without changing the items prop or rendered div."
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-project-v1",
+        "native": null,
+        "reasons": {
+          "native": "This CLI module control checks runtime erasure only. The typechecker regression covers slot payload inference."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-project-module-bytes-v1",
+        "requiredFacets": ["code", "css", "errors", "warnings", "macro_artifacts"],
+        "scriptLang": "ts"
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": ["vue3-sfc", "html-template", "ts"],
+            "selector": "compiler-cli-ssr-project-v1 project inputs with imported mapped slots using Ref<T>"
+          }
+        ]
+      }
+    },
+    {
       "id": "compiler/project/macro-export-conditions-11918",
       "state": "active",
       "targets": ["ssr"],
@@ -1043,6 +1181,54 @@
       }
     },
     {
+      "id": "compiler/project/tanstack-cell-context-slots-14824",
+      "state": "active",
+      "targets": ["ssr"],
+      "inputs": {
+        "root": "tanstack-cell-context-slots-14824",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "role": "entry",
+            "sha256": "cf4764914eae5be40fec10d5f8b66e222b129d942be8f132527843c4632afe6d"
+          },
+          {
+            "path": "types.ts.txt",
+            "role": "dependency",
+            "sha256": "ae4316214c58910d6a5c82d354699ed0e4d44fb7e73ee5e56487f028b3942655"
+          }
+        ]
+      },
+      "reference": {
+        "path": "tanstack-cell-context-slots-14824/module.expected.txt",
+        "sha256": "ed86486f7fb3317928e27a81b26eb4e075852096f870f32c93b96d46235c8955",
+        "source": "Same runtime contract as compiler/project/imported-ref-slots-14815: the imported Slots<T> and package CellContext<T, unknown> types in #14824 must erase without changing the items prop or rendered div."
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-project-v1",
+        "native": null,
+        "reasons": {
+          "native": "This CLI module control checks runtime erasure only. The typechecker regression covers slot payload inference."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-project-module-bytes-v1",
+        "requiredFacets": ["code", "css", "errors", "warnings", "macro_artifacts"],
+        "scriptLang": "ts"
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": ["vue3-sfc", "html-template", "ts"],
+            "selector": "compiler-cli-ssr-project-v1 project inputs with imported mapped slots using a package interface"
+          }
+        ]
+      }
+    },
+    {
       "id": "compiler/project/vue-declaration-props-13577",
       "state": "active",
       "targets": ["ssr"],
@@ -1192,6 +1378,53 @@
             "selector": "compiler-cli-ssr-v1 default Vue 3 dialect"
           }
         ]
+      }
+    },
+    {
+      "id": "compiler/sfc/closed-generic-slot-world-14770",
+      "state": "active",
+      "targets": ["ssr"],
+      "inputs": {
+        "root": "closed-generic-slot-world-14770",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "role": "entry",
+            "sha256": "1a95aeb0aefd9b1cdc221331710d32a82959b1f2532c9ccb7031046b8833105e"
+          }
+        ]
+      },
+      "reference": {
+        "path": "closed-generic-slot-world-14770/module.expected.txt",
+        "sha256": "ed86486f7fb3317928e27a81b26eb4e075852096f870f32c93b96d46235c8955",
+        "source": "Independent public vize 0.892.0 exact compiler-cli-ssr-v1 command; original #14770 Grid macro contract with its imported slot aliases inlined. Preserves the complete unchanged runtime module while the shared Croquis world learns keyed slot signatures."
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-v1",
+        "native": null,
+        "reasons": {
+          "native": "Whole-product native compiler adapter remains unavailable. This compatibility module control grants no native parity or performance credit."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-module-bytes-v1",
+        "scriptLang": "ts",
+        "requiredFacets": ["code", "css", "errors", "warnings", "macro_artifacts"]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": ["vue3-sfc", "html-template", "ts"],
+            "selector": "compiler-cli-ssr-v1 default Vue 3 dialect"
+          }
+        ]
+      },
+      "provenance": {
+        "issue": "https://github.com/ubugeeei-prod/vize/issues/14770",
+        "reporter": "jvbianchi"
       }
     },
     {
@@ -1813,6 +2046,52 @@
       "provenance": {
         "issue": "https://github.com/ubugeeei-prod/vize/issues/12174",
         "reporter": "Q16solver"
+      }
+    },
+    {
+      "id": "compiler/sfc/directive-text-children-14811",
+      "state": "active",
+      "targets": ["ssr"],
+      "inputs": {
+        "root": "directive-text-children-14811",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "sha256": "2a67bda235a55b998a0e83454727d7b091ed8a3f0e7e89e0fbbbe501c749122e",
+            "role": "entry"
+          }
+        ]
+      },
+      "reference": {
+        "path": "directive-text-children-14811/module.expected.txt",
+        "sha256": "b74e140868c90f20bd8024145cd21a1ed0fff03ba799f03ef571e8b492c0a699",
+        "source": "crates/vize_atelier_dom/tests/l2_dirs.rs:l2_custom_dirs_match_the_shipped_dom_lane_byte_for_byte; SSR source coverage only"
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-v1",
+        "native": null,
+        "reasons": {
+          "native": "Whole-product native SFC and Vue markup paths are unavailable (#6835, #6842); Croquis descriptor and armature tokenizer remain legacy-backed."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-module-bytes-v1",
+        "requiredFacets": ["code", "css", "errors", "warnings", "macro_artifacts"]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": ["vue3-sfc", "html-template"],
+            "selector": "compiler-cli-ssr-v1 default Vue 3 dialect"
+          }
+        ]
+      },
+      "provenance": {
+        "issue": "https://github.com/ubugeeei-prod/vize/issues/14811",
+        "reporter": "stepanroznik"
       }
     },
     {
@@ -2450,6 +2729,48 @@
         "native": null,
         "reasons": {
           "native": "Ordinary SFC/SSR control for JSX-only handler-value evaluation; no whole-product native SFC admission is claimed."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-module-bytes-v1",
+        "requiredFacets": ["code", "css", "errors", "warnings", "macro_artifacts"]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": ["vue3-sfc", "html-template"],
+            "selector": "compiler-cli-ssr-v1 default Vue 3 dialect"
+          }
+        ]
+      }
+    },
+    {
+      "id": "compiler/sfc/jsx-merge-props-class-control",
+      "state": "active",
+      "targets": ["ssr"],
+      "inputs": {
+        "root": "jsx-merge-props-class-control",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "role": "entry",
+            "sha256": "72514fe63a060b8491cecc753fe10281f706ff78b4bf9630fbe74701194c4125"
+          }
+        ]
+      },
+      "reference": {
+        "path": "jsx-merge-props-class-control/module.expected.txt",
+        "sha256": "4c64774da5f9fdca7ada77eb5bbe97b53ff485c8e11f9e964a25a96e7136797b",
+        "source": "Published Vize 0.878.0 CLI with canonical SSR arguments; the PR source-built CLI emits the same bytes and diagnostics for this control."
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-v1",
+        "native": null,
+        "reasons": {
+          "native": "Ordinary Vue SFC class and spread control for the shared codegen. Babel JSX behavior is checked separately by the mounted JSX oracle; no whole-product native SSR parity is claimed."
         }
       },
       "comparison": {
@@ -3334,6 +3655,61 @@
       "provenance": {
         "issue": "https://github.com/ubugeeei-prod/vize/issues/14338",
         "reporter": "chan-mai"
+      }
+    },
+    {
+      "id": "compiler/sfc/props-vue-ignore-extends",
+      "state": "active",
+      "targets": [
+        "ssr"
+      ],
+      "inputs": {
+        "root": "props-vue-ignore-extends",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "sha256": "023d0d3e16a769c0867ccceb699e4355582248a11b934751ef8c86e4c9966cfc",
+            "role": "entry"
+          }
+        ]
+      },
+      "reference": {
+        "path": "props-vue-ignore-extends/module.expected.txt",
+        "sha256": "c3ae11c1d2b5dc2667cd6e3759212e79a5fae48b7b1218663c6c3482998b9ca7",
+        "source": "The published @vizejs/native 0.837.0 props-trailing-line-comment control has the same Layout.vue source with the annotated extends clause absent. Vue 3.5.38 omits that base from runtime props."
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-v1",
+        "native": null,
+        "reasons": {
+          "native": "Whole-product native compiler adapter is unavailable. Compare complete SSR output without native parity credit."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-module-bytes-v1",
+        "scriptLang": "ts",
+        "requiredFacets": [
+          "code",
+          "css",
+          "errors",
+          "warnings",
+          "macro_artifacts"
+        ]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": [
+              "vue3-sfc",
+              "html-template",
+              "ts"
+            ],
+            "selector": "compiler-cli-ssr-v1 default Vue 3 dialect"
+          }
+        ]
       }
     },
     {
@@ -4767,6 +5143,52 @@
       }
     },
     {
+      "id": "compiler/sfc/slot-fallback-context-name",
+      "state": "active",
+      "targets": ["ssr"],
+      "inputs": {
+        "root": "slot-fallback-context-name",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "sha256": "f274ee585957d66e21c445c31e0550c4fdf3157d70deafe602a9adb5be01ad04",
+            "role": "entry"
+          }
+        ]
+      },
+      "reference": {
+        "path": "slot-fallback-context-name/module.expected.txt",
+        "sha256": "026f94b1061dc7c018c3e0ea89c644d5825339bef38022348d409a7d3721e33a",
+        "source": "Published Vize 0.878.0 and the canonical SSR CLI agree on the whole server module. This is the SSR control for #14597; the minimized production witness separately exercises DOM inline and module output."
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-v1",
+        "native": null,
+        "reasons": {
+          "native": "The SSR control pins the unchanged server lane; the production reach test separately compares both client DOM routes."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-module-bytes-v1",
+        "requiredFacets": ["code", "css", "errors", "warnings", "macro_artifacts"]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": ["vue3-sfc", "html-template"],
+            "selector": "compiler-cli-ssr-v1 default Vue 3 dialect"
+          }
+        ]
+      },
+      "provenance": {
+        "issue": "https://github.com/ubugeeei-prod/vize/issues/14597",
+        "reporter": "github-actions[bot]"
+      }
+    },
+    {
       "id": "compiler/sfc/slot-outlet-listeners",
       "state": "active",
       "targets": ["ssr"],
@@ -4836,6 +5258,48 @@
         "native": null,
         "reasons": {
           "native": "No full native compiler differential adapter is registered for this case; the path-alias behavior is covered by the snapshot and linter tests."
+        }
+      },
+      "comparison": {
+        "contract": "compiler-ssr-module-bytes-v1",
+        "requiredFacets": ["code", "css", "errors", "warnings", "macro_artifacts"]
+      },
+      "dialectCoverage": {
+        "state": "source-inspected",
+        "registryRef": null,
+        "evidence": [
+          {
+            "kind": "source-inspection",
+            "dialects": ["vue3-sfc", "html-template"],
+            "selector": "compiler-cli-ssr-v1 default Vue 3 dialect"
+          }
+        ]
+      }
+    },
+    {
+      "id": "compiler/sfc/spread-call-argument-reads-13044",
+      "state": "active",
+      "targets": ["ssr"],
+      "inputs": {
+        "root": "spread-call-argument-reads-13044",
+        "files": [
+          {
+            "path": "Layout.vue.txt",
+            "sha256": "cb4521b80679bb5105fc41b16fb12c233338dbd8a9cd949678213b55a677725c",
+            "role": "entry"
+          }
+        ]
+      },
+      "reference": {
+        "path": "spread-call-argument-reads-13044/module.expected.txt",
+        "sha256": "4ee699532913dacc276a7d1b59775f02f70c874a20d4467a6aef0df04c0b14e1",
+        "source": "crates/vize_atelier_sfc/src/croquis/occurrences/refusal_tests.rs:invalid_or_unclosed_template_expression_relations_refuse_as_a_whole no longer refuses call and new spread arguments; vize CLI SSR module for setup names read only inside those spreads"
+      },
+      "adapters": {
+        "legacy": "compiler-cli-ssr-v1",
+        "native": null,
+        "reasons": {
+          "native": "No full native compiler differential adapter is registered for this case; template spread-argument reads are covered by the croquis unit tests and the typechecker regression options-spread-argument-reads."
         }
       },
       "comparison": {
@@ -7949,8 +8413,30 @@
       },
       "reference": {
         "path": "jsx-map-callback-list-body-12477/modules.expected.json",
-        "sha256": "d8fc0a8dbe744a9f9bb6d33ab49381a8cd0486c0ff6f4054f7ea1b9f6a5066a6",
-        "source": "Source-built vize_atelier_jsx compile_jsx with the #12477 fix: a block-body callback with statements before its return, and a callback with a third parameter, are error diagnostics on every target instead of a renderList that reads unbound names. The issue reproduction is the entry; the reference was reviewed against the issue."
+        "sha256": "53457ccb8cb063a54372ef6738f07064e7e7a6be33deeb319235f424ede97c7d",
+        "source": "Source-built vize_atelier_jsx compile_jsx on the original #12477 report: native client VDOM retains the original calls and emits the single JSX return in place; Vapor and both SSR targets still reject these shapes. The mounted Vue test compares array semantics with Babel."
+      }
+    },
+    {
+      "id": "compiler/jsx/map-callback-prefix-and-arguments-12477",
+      "state": "active",
+      "adapter": "compiler-jsx-entry-source-v1",
+      "compat": "native",
+      "targets": ["vdom", "vapor", "vdom-ssr", "vapor-ssr"],
+      "inputs": {
+        "root": "jsx-map-callback-prefix-and-arguments-12477",
+        "files": [
+          {
+            "path": "App.jsx.txt",
+            "role": "entry",
+            "sha256": "5b6716a3d54b3e6609672acd2a79139954f9f788acbf3ab97b4336dde7339338"
+          }
+        ]
+      },
+      "reference": {
+        "path": "jsx-map-callback-prefix-and-arguments-12477/modules.expected.json",
+        "sha256": "f7cd576258d0f0248aff4a7866b0cac85f72a1d36c8c82ec39c06d763dded62a",
+        "source": "Native JSX single-return callback reproductions from #12477 plus a rest-parameter control. VDOM keeps the JavaScript call; negative non-VDOM controls remain explicit diagnostics."
       }
     },
     {
@@ -8234,6 +8720,228 @@
         "package": "vize_atelier_dom",
         "target": "integration",
         "selector": "l4_recorded_links::recorded_cached_trees_keep_deep_links_on_a_small_stack"
+      }
+    }
+  ],
+  "vaporHandlerReceiverCases": [
+    {
+      "id": "compiler/vapor/setup-handler-receiver-14720",
+      "state": "active",
+      "adapter": "compiler-vapor-inline-handler-render-rust-api-v1",
+      "targets": [
+        "vapor-csr"
+      ],
+      "provenance": "https://github.com/ubugeeei-prod/vize/issues/14720",
+      "scope": "Exact development render code from the public SFC adapter; no generic SSR, native L4, or mounted runtime credit.",
+      "sources": [
+        {
+          "path": "crates/vize_atelier_sfc/src/compile_script/inline/compiler/render.rs",
+          "beforeSha256": "12d7cb50a0aa01de2390e2d0596fecc021353309575218956b77de017061ea3e",
+          "afterSha256": "5a9e6a0aa43f561b6498fe4397e5796702673fc6cd532dd99ba89aa471d91c09"
+        },
+        {
+          "path": "crates/vize_atelier_sfc/src/compile_template/vapor.rs",
+          "beforeSha256": "f720f0ee143804b1c579a898ee2b5780fd4c431c0b36182915e30ea71361d9eb",
+          "afterSha256": "450241991b00dede03d003fb6ceb7a50560e555eafe9bd4519fbccfe47d67d74"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/compile.rs",
+          "beforeSha256": "5f22fc547e22379f0b75121de481d376f3c2f85d9d6f8e6a6d46e09f9c80c8a2",
+          "afterSha256": "f7658141d7acaafd03047591d7aa67d20e720be728021344787f020dcc74105e"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/compile/inner.rs",
+          "beforeSha256": "19c5cead6cfb6eb88dc06fc68af2c27e13941597bcae2dc897b904408d84762a",
+          "afterSha256": "237bf5fc08a7759727bce51a8b08fd7ff42068510fcf996c6d74f4219bc1b448"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/class_name.rs",
+          "beforeSha256": "c6b0c40c4e24726a3f48564928607a3cf54f082ffc5c6c6bff10bb27132671e2",
+          "afterSha256": "183cd7e57a9563ec549c85eac134cfc96545c190876ddbf911cc6596d89a0461"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/context.rs",
+          "beforeSha256": "bc7cebccfa878c41f02351bb609d0c0590fe19b34dcf34b6724e2d5c4dcbb3b5",
+          "afterSha256": "b62c2e2b0455a9d148c2bdb735731d5aca1af0960d416bc1f0831489d27c8127"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/entry.rs",
+          "beforeSha256": "4bd90847e10633d0bcf091c08ffb07c8093d97883a4d173c6f237eae4d1db000",
+          "afterSha256": "16a3fd7a7f70ca0fde16eba554d3b70d53b6121df02a858e837231073a9ac6c0"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/expression.rs",
+          "beforeSha256": "f805efa7f5213c8389bd6781bf21e64758d44ad52e12a49b75a6f7c36bdd5a41",
+          "afterSha256": "47df059d36d8b72e7d23bfb29a0aedf6cf1bdb503c3420492c9a58dbb02f8eb0"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/expression_retained.rs",
+          "beforeSha256": "00ffc1b2b94a020f3bc04f79b71fe5e87dcb541323db4d02004dd22f28757272",
+          "afterSha256": "4924f7ea5119a0b986fb32864b47344cf9a227ba0a183540fff27bd66899bcdd"
+        }
+      ],
+      "input": {
+        "path": "tests/_fixtures/differential/compiler/vapor-receiver-14720/Probe.vue.txt",
+        "sha256": "7d7c21a736fbaf7ef1712d902623352ed242f2abb38efbbd1f2bd7f0afa42500"
+      },
+      "reference": {
+        "path": "tests/_fixtures/differential/compiler/vapor-receiver-14720/render.expected.txt",
+        "sha256": "682214d7d489b524190320836a42739bb339e736fd9dde6a3f188d2fcc37b4e7"
+      },
+      "witness": {
+        "path": "crates/vize_atelier_sfc/tests/vapor_setup_handler_receiver.rs",
+        "sha256": "3cb5605e549f35c6faf04f55d9ef83235acb441810bd1ba3e5afa7ab30e0d087",
+        "package": "vize_atelier_sfc",
+        "target": "vapor_setup_handler_receiver",
+        "selector": "vapor_dev_calls_the_setup_function_with_its_setup_state_as_receiver"
+      }
+    }
+  ],
+  "compilerDomStaticStyleCases": [
+    {
+      "id": "compiler/dom/constant-style-hoist-14738",
+      "state": "active",
+      "adapter": "compiler-dom-constant-style-rust-api-v1",
+      "targets": [
+        "dom"
+      ],
+      "scope": "Original reported template, complete function preamble/render bytes and both hoist settings through the Rust API. Registration is not CLI, SSR, mounted-runtime or native whole-product qualification credit.",
+      "sources": [
+        {
+          "path": "crates/vize_atelier_core/src/codegen/props/directives.rs",
+          "beforeSha256": "dcf20da079dd502b9a255980ffda8c63e1aebe051c5a841ef0af5182a03d60b4",
+          "afterSha256": "4294cdeee21514e86726412d04361ec6088398b639000a43e4a8380201b557cf"
+        },
+        {
+          "path": "crates/vize_atelier_core/src/steps/hoist_static/props.rs",
+          "beforeSha256": "a9bb98ff71af19a653823eba709e934d50b932cb32a2415ad6ae600a6ad0c3b8",
+          "afterSha256": "fefdf87b74f1d5e98e62639381a503b2e5f4c6ecc4df35b2acde6e45580bc4da"
+        },
+        {
+          "path": "crates/vize_atelier_core/src/steps/hoist_static.rs",
+          "beforeSha256": "2c70e0dc6202af73bb7c67b476f34ea5d2318cf816e87ceb3b6128ac5e35d274",
+          "afterSha256": "10ece345e14699b397151511021955264c4beb6ea7c7fa7448a80dede9ee90a4"
+        },
+        {
+          "path": "crates/vize_atelier_core/src/steps/hoist_static/static_type.rs",
+          "beforeSha256": "a4bd14cfd50d3efde513c4d88e7703ad4744d2698f58d730bc016adfef3f1cf5",
+          "afterSha256": "eaf0322c1cf27ae612843cfa3b0af40f246e9a4545aab58aee24d9a823178036"
+        },
+        {
+          "path": "crates/vize_atelier_core/src/codegen/props/scan.rs",
+          "beforeSha256": "b2cb8ea79769be383778972d468adf6c87fc27a99c8a9b51b832e84dc3eca99d",
+          "afterSha256": "d33bfe2323d911188686942ffc2d699ded3cd7868eb84c0084833b2053341955"
+        },
+        {
+          "path": "crates/vize_atelier_core/src/codegen/props/static_merge.rs",
+          "beforeSha256": "a941e36590b88be1817db18d03e5c7bf12e028943752b80c00ffb09366fb410f",
+          "afterSha256": "07f796e375d7bcaaa6df9c06a768fa302cd46a6897a79f81b0e3a82f25a95252"
+        }
+      ],
+      "input": {
+        "path": "tests/_fixtures/differential/compiler/constant-style-hoist-14738/original.template.html",
+        "sha256": "6d97d8532ff40f92564eec31c3859c3fe56d28b4bed4d27a89dcf4caef68883e"
+      },
+      "reference": {
+        "path": "tests/_fixtures/differential/compiler/constant-style-hoist-14738/render.expected.json",
+        "sha256": "03570c8394b429c6af0ac10416461ab82484105bf9d5d5e5bbe0c1a58c2561a8"
+      },
+      "witness": {
+        "path": "crates/vize_atelier_core/src/steps/hoist_static/tests.rs",
+        "beforeSha256": "6e937dd62c81cac77f52e096d2354bde7799bcf6cd7ad658cd2dbad9b857f655",
+        "afterSha256": "7ba94e58b870691c8669d1014a93616313f630af8147e777a0691c838660ba47",
+        "package": "vize_atelier_core",
+        "target": "lib",
+        "selector": "steps::hoist_static::tests::static_style_merged_with_constant_bind_is_not_hoisted"
+      }
+    }
+  ],
+  "vaporTemplateCallCases": [
+    {
+      "id": "compiler/vapor/template-call-receivers-14745",
+      "state": "active",
+      "adapter": "compiler-vapor-original-template-calls-rust-api-v1",
+      "targets": [
+        "vapor-csr"
+      ],
+      "provenance": "https://github.com/ubugeeei-prod/vize/issues/14745",
+      "scope": "Complete source-built public Rust SFC adapter modules for nine reported positions and four scope/member/value controls, with independent Vue 3.6.0-rc.19 mounted runtime checks. This fixture registration itself grants no runtime, NAPI, SSR, native L4 or whole-product qualification credit.",
+      "sources": [
+        {
+          "path": "crates/vize_atelier_core/src/codegen/document.rs",
+          "beforeSha256": "0e77b3ad5593c49aa8b9e6d43e2d91e6a960d1034ed2a93260b1327db1c6bb98",
+          "afterSha256": "a2c98935dc2d6a649feb4be4c7862d08709a9b1ec533e24db02889d872ab06cf",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/core_document.rs.txt"
+        },
+        {
+          "path": "crates/vize_atelier_core/src/codegen/rewrite_spans.rs",
+          "beforeSha256": "1d7b6b76b107d4b6d5ae1d028ac5d7566022165e021f6b1cf63fc47a84d8d193",
+          "afterSha256": "ddf93ebfb778c879c21fbba2ee11ab1855551a9c70b9e67ebdfb57df2cd175b4",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/core_rewrite_spans.rs.txt"
+        },
+        {
+          "path": "crates/vize_atelier_sfc/src/compile/tests/vapor.rs",
+          "beforeSha256": "a9c6712dd2044a2ae38cff8f0556b782dde4ce7011e24d06aacb5e79541194c3",
+          "afterSha256": "88aa28134810151b204aa60a301b55a0cec84e0da824f04b307b11cca6bad368",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/typed_vapor_tests.rs.txt"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/class_name.rs",
+          "beforeSha256": "183cd7e57a9563ec549c85eac134cfc96545c190876ddbf911cc6596d89a0461",
+          "afterSha256": "c6b0c40c4e24726a3f48564928607a3cf54f082ffc5c6c6bff10bb27132671e2",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/class_name.rs.txt"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/expression_retained.rs",
+          "beforeSha256": "4924f7ea5119a0b986fb32864b47344cf9a227ba0a183540fff27bd66899bcdd",
+          "afterSha256": "31d40e0b99d760881a18a80742f3b8b3d7440096f450f41d2d69d0fae04a324b",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/expression_retained.rs.txt"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/expression.rs",
+          "beforeSha256": "47df059d36d8b72e7d23bfb29a0aedf6cf1bdb503c3420492c9a58dbb02f8eb0",
+          "afterSha256": "e871759cd513f4531ad07ded47553f5489a5170c9b8dea3751b14ae11dac2766",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/expression.rs.txt"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/operations/events.rs",
+          "beforeSha256": "61813a9e4b6936f406b7045a92bac769749eec334ef66c6d0858564fbc97bc89",
+          "afterSha256": "b3b38b2a1caf3b022dda9ee7986673492e26a615ccedb543a6f15cd5b17ddf5b",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/events.rs.txt"
+        },
+        {
+          "path": "crates/vize_atelier_vapor/src/generate/spans.rs",
+          "beforeSha256": "26c3ef9884702566989dac2c8609031bbd9bdb9c497e50d877aef2b9e3e60e0d",
+          "afterSha256": "6ce1b753de7125d60a6ccc215112de1c45ffd60fb0b3396b6e89130b96b53c2f",
+          "beforeFixture": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/source-before/spans.rs.txt"
+        }
+      ],
+      "input": {
+        "path": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/inputs.json",
+        "sha256": "31eeb3b2472328ed4503aa20685fa17ba718efac365be57ff39afa09457ab902"
+      },
+      "reference": {
+        "path": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/modules.expected.json",
+        "sha256": "2a8a6eb384aa19627c9d6ee9f635e840af8f51c6d301f01167891ecbdc9c61e9"
+      },
+      "predecessor": {
+        "path": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/modules.predecessor.json",
+        "sha256": "545dec16391b91e3f5a11d91f7dc8cd695fe39bc9b1f877e71fd3f957a2ccfb5"
+      },
+      "reporter": {
+        "path": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/reporter.original.mjs.txt",
+        "sha256": "d420044340f515e5cf2490905438f5377490d5c016ffbb169d7b702da6fbf576"
+      },
+      "runtime": {
+        "path": "tests/_fixtures/differential/compiler/vapor-template-calls-14745/runtime/package-lock.json",
+        "sha256": "122bdc8f6f350b072f62cc648f1069bab70659e3ff8de400e7c6c6e4b2d0ef96"
+      },
+      "witness": {
+        "path": "crates/vize_atelier_sfc/tests/vapor_template_call_receivers.rs",
+        "sha256": "a036fa767342efceba4febffe53dad259e1699b67f9f72f5a3d0d494ae6d89ad",
+        "package": "vize_atelier_sfc",
+        "target": "vapor_template_call_receivers",
+        "selector": "template_calls_use_the_raw_setup_receiver_in_every_reported_position"
       }
     }
   ]

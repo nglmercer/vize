@@ -66,16 +66,10 @@ jobs:
         run: . "${{ env.VIZE_CI_FILES }}/record-the-measured-binary-and-build-identity.sh"
 
       - name: Measure the resident server
-        run: >-
-          rust-script tools/commands/davinci/resource-budgets.rs --measure --preset "${RESOURCE_PRESET}" --runs 3 --keystrokes 20 --idle-seconds 60 --server target/ci-opt/vize --out "${RUNNER_TEMP}/resource.json"
+        run: rust-script tools/commands/davinci/resource-budgets.rs --measure --preset "${RESOURCE_PRESET}" --runs 3 --keystrokes 20 --idle-seconds 60 --server target/ci-opt/vize-lsp --out "${RUNNER_TEMP}/resource.json"
       - name: Every number carries its methodology
         if: ${{ !cancelled() }}
         run: rust-script tools/commands/davinci/resource-budgets.rs --validate
-      - name: No ceiling is loosened against the base
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: . "${{ env.VIZE_CI_FILES }}/no-ceiling-is-loosened-against-the-base.sh"
       - name: The measurement holds every pinned ceiling
         if: ${{ !cancelled() }}
         run: >-

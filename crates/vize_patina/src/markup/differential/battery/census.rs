@@ -72,6 +72,8 @@ pub const PINNED_BATTERY_CENSUS: BatteryCensus = BatteryCensus {
         // into the loop over the n8n witnesses.
         - 1
         // Static attribute options add one extractable literal fixture.
+        + 1
+        // The dynamic slot template list control adds one literal fixture.
         + 1,
     // Original 1057/87 census plus non-literal calls in valid_v_slot (3 + 1),
     // require_toggle_inside_transition (3), the v-else-if/v-is/v-pre rules (38
@@ -290,7 +292,19 @@ pub const PINNED_BATTERY_CENSUS: BatteryCensus = BatteryCensus {
         + 3
         // The bare-string target option tests lint through one helper-driven
         // call.
-        + 1,
+        + 1
+        // Grouped v-model targets add two helper-driven calls. Their complete
+        // rule assertions execute separately from this literal-only scan.
+        + 2
+        // Restricted Tailwind class tests share one helper-driven lint call.
+        + 1
+        // Quoted-key collision vectors add one loop-driven template call.
+        + 1
+        // Attribute-order option tests lint through one helper-driven call.
+        + 1
+        // Dynamic slot template children add one loop-driven call and one
+        // literal list control call.
+        + 2,
     rule_fixture_skipped: 87
         + 4
         + 3
@@ -373,6 +387,16 @@ pub const PINNED_BATTERY_CENSUS: BatteryCensus = BatteryCensus {
         // Restricted component tag inputs are asserted by their dedicated units.
         + 3
         // The bare-string target option helper is one scanner skip.
+        + 1
+        // Both grouped v-model target calls compose their source in a loop.
+        + 2
+        // The restricted Tailwind class helper remains an explicit scanner skip.
+        + 1
+        // Quoted-key collision inputs are asserted by their complete rule vectors.
+        + 1
+        // The attribute-order option helper remains an explicit scanner skip.
+        + 1
+        // The dynamic slot template loop remains an explicit scanner skip.
         + 1,
     matrix: 90,
     template_lines: 6316 + 233 + 5 + 10 + 25 + 7 - 49
@@ -445,7 +469,9 @@ pub const PINNED_BATTERY_CENSUS: BatteryCensus = BatteryCensus {
         // The slot fallback literal moved into a loop retires eleven lines.
         - 11
         // The static attribute literal contributes seven retained facade lines.
-        + 7,
+        + 7
+        // The dynamic slot template list control retains nine trace lines.
+        + 9,
     restructured: 0,
     jsx: JsxComparison {
         roots: 14,

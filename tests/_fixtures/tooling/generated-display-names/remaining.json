@@ -1,0 +1,28 @@
+{
+  "schema": "vize.generatedDisplayNamesRemaining.v1",
+  "cases": [
+    {
+      "pack": "component-slot-event-kebab-false-positives-2134",
+      "case": "tsx-kebab-prop-wrong-type",
+      "names": [
+        "$AuthoredKeyWitness",
+        "$KebabProps"
+      ]
+    },
+    {
+      "pack": "experimental-router-props-10579",
+      "case": "required-component-prop",
+      "names": [
+        "$ResolvedProps"
+      ]
+    },
+    {
+      "pack": "tsx-sfc-component-props-5962",
+      "case": "tsx-union-component-wrong-alpha-type",
+      "names": [
+        "$AuthoredKeyWitness",
+        "$KebabProps"
+      ]
+    }
+  ]
+}

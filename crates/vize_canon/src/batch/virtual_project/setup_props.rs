@@ -1,10 +1,13 @@
 use std::path::Path;
 
 use vize_atelier_sfc::{
-    SfcDescriptor, croquis::merge_resolved_typed_props_into_croquis_with_sources,
+    SfcDescriptor,
+    croquis::{SfcScriptParses, merge_resolved_typed_props_into_croquis_with_sources},
 };
-use vize_carton::FxHashSet;
-use vize_croquis::{BindingType, Croquis, macros::PropDefinition};
+use vize_carton::{CompactString, FxHashSet};
+use vize_croquis::{
+    BindingType, Croquis, macros::PropDefinition, script_parser::with_shared_parse,
+};
 
 #[cfg(all(test, unix))]
 mod bare_specifier_tests;
@@ -18,7 +21,7 @@ pub(super) use cache::RuntimePropResolveCache;
 
 use crate::virtual_ts::RESOLVED_RUNTIME_DEFAULT;
 use default_props::merge_type_based_with_defaults_into_croquis;
-use imports::find_imported_runtime_binding;
+use imports::{RuntimePropVisitSet, collect_imports, find_imported_runtime_binding};
 use runtime_props::{resolve_imported_runtime_props, resolve_inline_runtime_props};
 use syntax::runtime_arg_identifier;
 
@@ -29,16 +32,15 @@ pub(super) fn augment_type_based_props_from_script_context(
     path: &Path,
     cache: &RuntimePropResolveCache,
 ) {
-    // The batch projection consumes the resolved world only to expand typed
-    // `defineProps<T>()`. Building it for script-only SFCs, runtime props, or
-    // components without props walks and parses the type graph without
-    // contributing any generated TypeScript. Keep those common cases on the
-    // already-complete Croquis facts.
+    // Only typed props and generic typed slots consume the lexical world.
+    // Script-only SFCs and ordinary runtime props keep their Croquis facts.
     if croquis
         .macros
         .define_props()
         .and_then(|call| call.type_args.as_ref())
         .is_some()
+        || (croquis.macros.define_slots().and_then(|call| call.type_args.as_ref()).is_some()
+            && croquis.scopes.iter().any(|scope| matches!(scope.data(), vize_croquis::ScopeData::ScriptSetup(setup) if setup.generic.is_some())))
     {
         let path_string = path.to_string_lossy();
         merge_resolved_typed_props_into_croquis_with_sources(
@@ -49,7 +51,7 @@ pub(super) fn augment_type_based_props_from_script_context(
             &cache.type_sources,
         );
     }
-    merge_imported_runtime_props_into_croquis(croquis, descriptor, path, cache);
+    merge_imported_runtime_props_into_croquis(parses, croquis, descriptor, path, cache);
 
     let script_setup_source = descriptor
         .script_setup
@@ -71,6 +73,7 @@ pub(super) fn augment_type_based_props_from_script_context(
 }
 
 fn merge_imported_runtime_props_into_croquis(
+    parses: Option<&vize_croquis::script_parser::ScriptParses<'_>>,
     croquis: &mut Croquis,
     descriptor: &SfcDescriptor<'_>,
     path: &Path,
@@ -88,7 +91,7 @@ fn merge_imported_runtime_props_into_croquis(
         return;
     };
 
-    let mut visited = FxHashSet::default();
+    let mut visited = RuntimePropVisitSet::default();
     let props = if let Some(runtime_binding) = runtime_arg_identifier(runtime_arg) {
         let import =
             find_imported_runtime_binding(&script_setup.content, runtime_binding).or_else(|| {
@@ -99,16 +102,46 @@ fn merge_imported_runtime_props_into_croquis(
         let Some(import) = import else {
             return;
         };
-        resolve_imported_runtime_props(
+        let props = resolve_imported_runtime_props(
             path,
             import.source.as_str(),
             import.imported.as_str(),
             runtime_binding,
             &mut visited,
             cache,
-        )
+        );
+        // The listing is partial: leave the props unlisted, so the contract
+        // and the template are typed from the checker's `typeof` the object.
+        if visited.has_unlisted_spread() {
+            return;
+        }
+        props
     } else {
-        resolve_inline_runtime_props(&script_setup.content, path, &mut visited, cache)
+        // The block's own language, through the projection's parse of it: a
+        // `.vue` path would read `lang="ts"` source as JavaScript.
+        let source_type = SfcScriptParses::compile_language(script_setup.lang.as_deref());
+        let companion_imports = descriptor
+            .script
+            .as_ref()
+            .map(|script| {
+                let source_type = SfcScriptParses::compile_language(script.lang.as_deref());
+                with_shared_parse(parses, &script.content, source_type, |parsed| {
+                    collect_imports(&parsed.program)
+                        .into_iter()
+                        .map(|(local, import)| (CompactString::from(local), import))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .unwrap_or_default();
+        resolve_inline_runtime_props(
+            parses,
+            &script_setup.content,
+            source_type,
+            &companion_imports,
+            path,
+            &mut visited,
+            cache,
+        )
     };
     if props.is_empty() {
         return;
@@ -157,6 +190,10 @@ mod tests {
     use super::*;
 
     fn augment(source: &str) -> Croquis {
+        augment_at(source, Path::new("/project/src/Component.vue"))
+    }
+
+    fn augment_at(source: &str, path: &Path) -> Croquis {
         let descriptor =
             vize_atelier_sfc::parse_sfc(source, vize_atelier_sfc::SfcParseOptions::default())
                 .unwrap();
@@ -169,7 +206,7 @@ mod tests {
             None,
             &mut croquis,
             &descriptor,
-            Path::new("/project/src/Component.vue"),
+            path,
             &RuntimePropResolveCache::default(),
         );
         croquis
@@ -207,6 +244,29 @@ mod tests {
             .map(|prop| (prop.name.as_str(), prop.required))
             .collect();
         assert_eq!(props, [("label", true), ("state", false)]);
+    }
+
+    #[test]
+    fn generic_slot_contracts_without_typed_props_have_a_root_world() {
+        let typed = augment(
+            "<script setup lang=\"ts\" generic=\"T extends object\">\
+             defineSlots<{ [K in `${keyof T & string}-cell`]: (p: { row: T }) => unknown }>();</script>",
+        );
+        let world = typed
+            .types
+            .resolved_world()
+            .expect("typed generic slots need lexical types");
+        assert_eq!(world.modules.len(), 1);
+        let resolved = world.resolve_slot_signatures(
+            "{ [K in `${keyof T & string}-cell`]: (p: { row: T }) => unknown }",
+            "T extends object",
+        );
+        assert!(resolved.complete);
+        let unsupported = augment(
+            "<script setup lang=\"ts\" generic=\"T\">import type { Unused } from './unused';\
+             defineSlots<T extends string ? {} : never>();</script>",
+        );
+        assert_eq!(unsupported.types.resolved_world().unwrap().modules.len(), 1);
     }
 
     #[test]
@@ -250,5 +310,83 @@ mod tests {
                 ("authored", Some("number"), true, Some("42")),
             ]
         );
+    }
+
+    #[test]
+    fn inline_spreads_resolve_beside_typescript_only_syntax() {
+        // A typed parameter is a syntax error in JavaScript, so reading the
+        // `lang="ts"` block as the `.vue` path's language dropped the spread.
+        for lang in ["ts", "tsx"] {
+            let croquis = augment(&vize_carton::cstr!(
+                "<script setup lang=\"{lang}\">const shared = {{ target: String }};\n\
+                 defineProps({{ ...shared, size: {{ type: String, validator: (value: string) => value.length > 0 }} }});</script>"
+            ));
+            let mut names = croquis
+                .macros
+                .props()
+                .iter()
+                .map(|prop| prop.name.as_str())
+                .collect::<Vec<_>>();
+            names.sort_unstable();
+            assert_eq!(names, ["size", "target"], "{lang}");
+        }
+    }
+
+    #[test]
+    fn inline_spreads_read_imports_of_the_plain_script_block() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("shared.ts"),
+            "export const sharedProps = { target: String };\n",
+        )
+        .unwrap();
+        let croquis = augment_at(
+            "<script lang=\"ts\">import { sharedProps } from './shared';</script>\n\
+             <script setup lang=\"ts\">defineProps({ ...sharedProps, size: String });</script>",
+            &dir.path().join("Component.vue"),
+        );
+        let mut names = croquis
+            .macros
+            .props()
+            .iter()
+            .map(|prop| prop.name.as_str())
+            .collect::<Vec<_>>();
+        names.sort_unstable();
+        assert_eq!(names, ["size", "target"]);
+    }
+
+    #[test]
+    fn imported_props_with_an_unlisted_spread_stay_typed_from_the_checker() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("props.ts"),
+            "import { useAriaProps } from './aria';\n\
+             export const listed = { size: String };\n\
+             export const partial = { size: String, ...useAriaProps(['ariaLabel']) };\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("aria.ts"),
+            "export const useAriaProps = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, String]));\n",
+        )
+        .unwrap();
+        let names = |binding: &str| {
+            let croquis = augment_at(
+                &vize_carton::cstr!(
+                    "<script setup lang=\"ts\">import {{ {binding} }} from './props';\ndefineProps({binding});</script>"
+                ),
+                &dir.path().join("Component.vue"),
+            );
+            croquis
+                .macros
+                .props()
+                .iter()
+                .map(|prop| vize_carton::String::from(prop.name.as_str()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names("listed"), ["size"]);
+        // A partial listing would hide `ariaLabel`; none at all keeps the
+        // component on `typeof partial`.
+        assert_eq!(names("partial"), Vec::<vize_carton::String>::new());
     }
 }

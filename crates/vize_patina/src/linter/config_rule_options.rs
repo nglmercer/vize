@@ -23,6 +23,7 @@ impl Linter {
             .with_restricted_members(options.restricted_members())
             .with_musea_design_tokens(options.musea_design_tokens());
         crate::rules::ecosystem::tailwind::configure(&mut self.registry, options.tailwind());
+        crate::rules::ecosystem::tailwind::configure_restrictions(&mut self.registry, options);
         if let Some(globals) = options.component_registration_globals() {
             self = self.with_component_registration_options(
                 globals.to_vec(),
@@ -43,6 +44,9 @@ impl Linter {
         }
         if let Some(value) = options.define_props_destructuring() {
             self = self.with_define_props_destructuring(value);
+        }
+        if let Some(policy) = options.no_boolean_default() {
+            self = self.with_no_boolean_default(policy);
         }
         if let Some(value) = options.define_macros_order() {
             self = self.with_define_macros_order(value);
@@ -122,6 +126,9 @@ impl Linter {
         }
         if let Some(value) = options.block_lang() {
             self = block_lang::apply(self, value);
+        }
+        if let Some(style) = options.next_tick_style() {
+            self = next_tick_style::apply(self, style);
         }
         if let Some(value) = options.max_lines() {
             self = max_lines::apply(self, value);
@@ -310,6 +317,7 @@ mod configured_vue;
 mod macro_order;
 mod max_lines;
 mod max_lines_per_block;
+mod next_tick_style;
 mod template_rules;
 mod v_bind_style;
 

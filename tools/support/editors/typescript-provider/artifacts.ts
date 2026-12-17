@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   artifactName,
+  lspArtifactName,
   mapperArtifactName,
+  toolsArtifactName,
   LAUNCHER_NAME,
   platformOf,
 } from "../../github/native-cli.ts";
@@ -94,6 +96,24 @@ export function assertPackageOutput(root: string, output: string): void {
  * a larger image would package here and then be refused there.
  */
 export const nativeImageLimit = 200_000_000;
+export const platformVsixLimit = 50_000_000;
+
+export function providerSizeSummary(
+  platform: string,
+  imageBytes: number,
+  vsixBytes: number,
+): string {
+  return [
+    `### Platform VSIX sizes (${platform})`,
+    "",
+    "| Artifact | Bytes | Limit (bytes) | Remaining (bytes) |",
+    "| --- | ---: | ---: | ---: |",
+    `| Native add-on (uncompressed; loader limit) | ${imageBytes} | ${nativeImageLimit} | ${nativeImageLimit - imageBytes} |`,
+    `| Platform VSIX (compressed; package budget) | ${vsixBytes} | ${platformVsixLimit} | ${platformVsixLimit - vsixBytes} |`,
+    "",
+    "",
+  ].join("\n");
+}
 
 export function regularBytes(file: string, maximum = nativeImageLimit): Buffer {
   const stat = fs.lstatSync(file);
@@ -167,7 +187,12 @@ export function stageProvider(
       new Set(
         Object.keys(targets).flatMap((rust) => {
           const platform = platformOf(rust);
-          return [artifactName(platform), mapperArtifactName(platform)];
+          return [
+            artifactName(platform),
+            toolsArtifactName(platform),
+            lspArtifactName(platform),
+            mapperArtifactName(platform),
+          ];
         }),
       ),
     ],

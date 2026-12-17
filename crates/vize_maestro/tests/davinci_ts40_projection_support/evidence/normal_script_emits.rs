@@ -61,3 +61,37 @@ fn complete_text_inverses_keep_each_original_whole_image() {
         );
     }
 }
+
+#[test]
+fn frozen_successors_match_the_complete_text_inverse_records() {
+    let manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../fixtures/normal-script-emits-14651/manifest.json"
+    ))
+    .unwrap();
+    for (case, record) in [
+        (
+            "options-api-slots",
+            include_str!(
+                "../fixtures/public-instance-options-api-slots/successor-normal-script-emits-14651/projection-record.txt"
+            ),
+        ),
+        (
+            "vue2-native-event",
+            include_str!(
+                "../fixtures/public-instance-mixed-vue2/successor-normal-script-emits-14651/projection-record.txt"
+            ),
+        ),
+    ] {
+        let row = manifest["records"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["case"] == case)
+            .unwrap();
+        assert_eq!(row["after"]["bytes"].as_u64(), Some(record.len() as u64));
+        assert_eq!(
+            row["after"]["sha256"].as_str(),
+            Some(super::super::normalize::sha256(record).as_str())
+        );
+    }
+}

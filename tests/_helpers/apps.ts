@@ -1,3 +1,4 @@
+import { patchNpmxPackageJson } from "./npmx-install-manifest.ts";
 import { installMisskeyDevResponses } from "./browser/misskey.ts";
 import type { Page } from "@playwright/test";
 import { execFileSync, execSync } from "node:child_process";
@@ -23,6 +24,7 @@ import {
   writeFrontendPhpconStaffRoute,
 } from "./app-fixture-runtime.ts";
 import {
+  hoistPnpmPackage,
   hoistVueRuntimePackages,
   patchPnpmMinimumReleaseAgeExclude as patchPnpmAgeExclude,
 } from "./pnpm-fixture-config.ts";
@@ -116,7 +118,7 @@ export function installPnpmDependencies(cwd: string, options: PnpmInstallOptions
   });
 }
 
-function patchNuxtConfig(
+export function patchNuxtConfig(
   configPath: string,
   opts?: { enableVize?: boolean; removeModules?: string[] },
 ): void {
@@ -133,15 +135,15 @@ function patchNuxtConfig(
     changed = true;
   }
 
-  // Remove modules that cause issues in the e2e environment
-  if (opts?.removeModules) {
-    for (const mod of opts.removeModules) {
-      const escapedMod = mod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const re = new RegExp(`\\s*["']${escapedMod}["'],?\\n?`);
-      if (re.test(config)) {
-        config = config.replace(re, "\n");
-        changed = true;
-      }
+  // The Nuxt reference must also drop a Vize release enabled by the fixture.
+  const removeModules = [...(opts?.removeModules ?? [])];
+  if (!enableVize) removeModules.push("@vizejs/nuxt");
+  for (const mod of removeModules) {
+    const escapedMod = mod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`\\s*["']${escapedMod}["'],?\\n?`);
+    if (re.test(config)) {
+      config = config.replace(re, "\n");
+      changed = true;
     }
   }
 
@@ -163,17 +165,6 @@ function patchNpmxLunariaModule(modulePath: string): void {
   if (nextSource !== source) {
     fs.writeFileSync(modulePath, nextSource);
   }
-}
-
-function patchNpmxPackageJson(packageJsonPath: string): void {
-  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"));
-  if (pkg.dependencies?.["@lunariajs/core"] === "0.1.1") {
-    return;
-  }
-
-  pkg.dependencies ??= {};
-  pkg.dependencies["@lunariajs/core"] = "0.1.1";
-  fs.writeFileSync(packageJsonPath, JSON.stringify(pkg, null, "\t") + "\n");
 }
 
 function patchNpmxPrerenderRoutes(configPath: string): void {
@@ -251,36 +242,6 @@ function patchNuxtUiFormComponent(formPath: string): void {
 
   if (nextSource !== source) {
     fs.writeFileSync(formPath, nextSource);
-  }
-}
-
-function hoistPnpmPackage(nodeModulesDir: string, packageName: string): void {
-  const link = path.join(nodeModulesDir, packageName);
-  // Check if already a valid symlink or real dir
-  try {
-    const stat = fs.lstatSync(link);
-    if (stat.isSymbolicLink()) {
-      try {
-        fs.statSync(link);
-        return; // valid
-      } catch {
-        fs.unlinkSync(link); // broken — remove
-      }
-    } else {
-      return; // real dir
-    }
-  } catch {
-    // does not exist
-  }
-  const pnpmDir = path.join(nodeModulesDir, ".pnpm");
-  if (!fs.existsSync(pnpmDir)) return;
-  const candidates = fs.readdirSync(pnpmDir).filter((d) => d.startsWith(`${packageName}@`));
-  for (const candidate of candidates) {
-    const target = path.join(pnpmDir, candidate, "node_modules", packageName);
-    if (fs.existsSync(target)) {
-      fs.symlinkSync(target, link, "dir");
-      return;
-    }
   }
 }
 
@@ -1370,7 +1331,7 @@ function setupFrontendPhpconWorktree(opts?: { enableVize?: boolean; variant?: st
     env: FRONTEND_PHPCON_E2E_ENV,
     timeout: 300_000,
   });
-  hoistVueRuntimePackages(path.join(frontendDir, "node_modules"));
+  hoistNuxtI18nPackages(path.join(frontendDir, "node_modules"));
 
   if (enableVize) {
     createVizeSymlinks(path.join(frontendDir, "node_modules"));
@@ -1499,6 +1460,13 @@ export const vuefesApp: AppConfig = {
   },
 };
 
+export function hoistNuxtI18nPackages(nodeModulesDir: string): void {
+  hoistVueRuntimePackages(nodeModulesDir);
+  // Nuxt resolves vue-i18n from the app root. Keep the fixture's transitive
+  // copy beside its own Intlify packages in both visual parity variants.
+  hoistPnpmPackage(nodeModulesDir, "vue-i18n");
+}
+
 function setupVuefesWorktree(opts?: { enableVize?: boolean; variant?: string }): string {
   const enableVize = opts?.enableVize ?? true;
   const vuefesDir = syncGitFixtureWorktree("vuefes-2025", opts?.variant);
@@ -1535,7 +1503,7 @@ function setupVuefesWorktree(opts?: { enableVize?: boolean; variant?: string }):
   installPnpmDependencies(vuefesDir, {
     timeout: 300_000,
   });
-  hoistVueRuntimePackages(path.join(vuefesDir, "node_modules"));
+  hoistNuxtI18nPackages(path.join(vuefesDir, "node_modules"));
 
   if (enableVize) {
     createVizeSymlinks(path.join(vuefesDir, "node_modules"));

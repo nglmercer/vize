@@ -5,6 +5,9 @@ impl ConfigLintRuleOptions {
     /// Apply a later config layer to this option set.
     pub fn merge_from(&mut self, overlay: &Self) {
         self.stable.merge_from(&overlay.stable);
+        if let Some(policy) = overlay.no_boolean_default {
+            self.no_boolean_default = Some(policy);
+        }
         if let Some(options) = &overlay.valid_v_on {
             self.valid_v_on = Some(options.clone());
         }
@@ -113,9 +116,15 @@ impl ConfigLintRuleOptions {
         if let Some(options) = &overlay.block_lang {
             self.block_lang = Some(options.clone());
         }
+        if let Some(style) = overlay.next_tick_style {
+            self.next_tick_style = Some(style);
+        }
         self.configured.merge_from(&overlay.configured);
         self.template_rules.merge_from(&overlay.template_rules);
         self.tailwind.merge_from(&overlay.tailwind);
+        if let Some(options) = &overlay.tailwind_restrictions {
+            self.tailwind_restrictions = Some(options.clone());
+        }
         self.type_aware.merge_from(&overlay.type_aware);
     }
 }

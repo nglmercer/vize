@@ -391,6 +391,7 @@ export interface LintRuleOptions {
   "vue/max-template-depth"?: {
     maxDepth?: number;
   };
+  "vue/next-tick-style"?: "promise" | "callback";
   "vue/no-restricted-block"?: string | string[];
   "vue/no-restricted-call-after-await"?:
     | {
@@ -916,6 +917,10 @@ export interface LintRuleOptions {
     submit?: boolean;
     reset?: boolean;
   };
+  /**
+   * Boolean prop defaults: no-default forbids every default; default-false also permits a false literal.
+   */
+  "script/no-boolean-default"?: "no-default" | "default-false";
   "vue/no-use-v-if-with-v-for"?: {
     allowUsingIterationVar?: boolean;
   };
@@ -964,6 +969,47 @@ export interface LintRuleOptions {
     allowModifiers?: boolean;
   };
   "musea/prefer-design-tokens"?: MuseaPreferDesignTokensOptions;
+  "vue/attribute-order"?: {
+    order?: (
+      | (
+          | "DEFINITION"
+          | "LIST_RENDERING"
+          | "CONDITIONALS"
+          | "RENDER_MODIFIERS"
+          | "GLOBAL"
+          | "UNIQUE"
+          | "SLOT"
+          | "TWO_WAY_BINDING"
+          | "OTHER_DIRECTIVES"
+          | "OTHER_ATTR"
+          | "ATTR_DYNAMIC"
+          | "ATTR_STATIC"
+          | "ATTR_SHORTHAND_BOOL"
+          | "EVENTS"
+          | "CONTENT"
+        )
+      | (
+          | "DEFINITION"
+          | "LIST_RENDERING"
+          | "CONDITIONALS"
+          | "RENDER_MODIFIERS"
+          | "GLOBAL"
+          | "UNIQUE"
+          | "SLOT"
+          | "TWO_WAY_BINDING"
+          | "OTHER_DIRECTIVES"
+          | "OTHER_ATTR"
+          | "ATTR_DYNAMIC"
+          | "ATTR_STATIC"
+          | "ATTR_SHORTHAND_BOOL"
+          | "EVENTS"
+          | "CONTENT"
+        )[]
+    )[];
+    alphabetical?: boolean;
+    sortLineLength?: boolean;
+    ignoreVBindObject?: boolean;
+  };
   "vue/no-duplicate-attributes"?: {
     allowCoexistClass?: boolean;
     allowCoexistStyle?: boolean;
@@ -980,8 +1026,23 @@ export interface LintRuleOptions {
   "vue/no-unused-components"?: {
     ignoreWhenBindingPresent?: boolean;
   };
+  "vue/no-unused-vars"?: {
+    ignorePattern?: string;
+  };
   "vue/no-v-html"?: {
     ignorePattern?: string;
+  };
+  "ecosystem/tailwind-no-restricted-classes"?: {
+    /**
+     * Exact class names or regular expressions with project-specific messages; first match wins
+     */
+    restrict?: (
+      | string
+      | {
+          pattern: string;
+          message?: string;
+        }
+    )[];
   };
   "ecosystem/tailwind-no-unknown-classes"?: {
     /**

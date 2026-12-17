@@ -159,7 +159,6 @@ class HtmlQuotesOptions {
   style: HtmlQuoteStyle = "double"
   avoidEscape: Boolean = false
 }
-
 typealias VSlotUniformStyle = "shorthand" | "longform"
 typealias VSlotStyleValue = VSlotUniformStyle | "v-slot"
 
@@ -231,6 +230,7 @@ class NoRestrictedSyntaxOptions {
 }
 
 class LintRuleOptions {
+  `script/no-boolean-default`: ("no-default" | "default-false")? = null
   `script/define-macros-order`: DefineMacrosOrderOptions? = null
   `script/define-props-destructuring`: DefinePropsDestructuringOptions? = null
   `html/no-empty-palpable-content`: ContentDirectivesOptions? = null
@@ -253,6 +253,7 @@ class LintRuleOptions {
   `vue/max-lines-per-block`: LintRuleOptionTypes.MaxLinesPerBlockOptions? = null
   `vue/max-props`: LintRuleOptionTypes.MaxPropsOptions? = null
   `vue/max-template-depth`: LintRuleOptionTypes.MaxTemplateDepthOptions? = null
+  `vue/next-tick-style`: LintRuleOptionTypes.NextTickStyle? = null
   `vue/no-restricted-block`: LintRuleOptionTypes.RestrictedNames? = null
   `vue/no-restricted-call-after-await`: LintRuleOptionTypes.CallAfterAwaitOptions? = null
   `vue/no-restricted-class`: LintRuleOptionTypes.RestrictedNames? = null
@@ -315,7 +316,6 @@ class LinterConfig {
   crossFile: Boolean? = null
   /// Display the provide/inject tree; enables cross-file analysis.
   crossFileTree: Boolean? = null
-
   /// Display cross-file complexity; enables cross-file analysis.
   crossFileComplexity: Boolean? = null
 

@@ -1,18 +1,10 @@
-//! The plugin document: one SFC template lowered to L2 and flattened into
-//! page-order node records (P4-16 spike).
-//!
-//! Every op line of the L2 page — ops and attached bindings — becomes one
-//! [`PluginNode`] whose `id` is its L2 `NodeId` (dense page order,
-//! `folio-format.md` "Node numbering"), so a JS report names a node the way
-//! the L2 side tables key it. The records are owned: the document outlives
-//! the lowering arena, which both crossing shapes the spike measures need
-//! (a serialized batch and a proxy handle).
+//! Owned records of an SFC. Template ops and bindings keep their L2
+//! `NodeId` in dense page order for reports and side tables. Selected v2
+//! script and custom block records follow the template in the same SFC
+//! coordinate frame. All records outlive the lowering arena.
 
 #![expect(
     clippy::disallowed_types,
-    reason = "N-API values cross the boundary as std `String`s"
-)]
-#![expect(
     clippy::disallowed_methods,
     reason = "N-API values cross the boundary as std `String`s"
 )]
@@ -21,13 +13,17 @@ use serde::Serialize;
 // The compiler's descriptor: `<script vapor>` is the setup block there.
 use vize_atelier_sfc::parse_sfc;
 use vize_croquis::sfc::SfcParseOptions;
-use vize_l0::id::NodeId;
+use vize_l0::side_table::SideTable;
 use vize_l0::{Allocator, SourceRoot, Span};
 use vize_l1_to_l2::lower_source_block;
-use vize_l2::expr::ExprRef;
+use vize_l2::analysis::text_facts::TextParts;
+use vize_l2::expr::{ExprRef, OpaqueReason};
 use vize_l2::op::{BindingOp, DynamicName, Op, Region};
 
 use super::error::HostError;
+
+mod projections;
+pub(super) use projections::Projections;
 
 /// One L2 op line.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -53,6 +49,9 @@ pub struct PluginNode {
     /// a `ui.for` source, text content.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
+    /// Cooked value of a script call's first literal argument (v2 only).
+    #[serde(skip)]
+    pub first_string_argument: Option<Box<str>>,
     /// Static attributes, as authored.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub attrs: Vec<(String, Option<String>)>,
@@ -66,6 +65,14 @@ pub struct PluginNode {
     /// frozen batch packets are unchanged.
     #[serde(skip)]
     pub modifiers: Vec<String>,
+    /// A single-mustache `ui.interpolation`'s trimmed expression range.
+    /// Host-side only; merged runs keep their parts in the document.
+    #[serde(skip)]
+    pub expression_span: Option<Span>,
+    /// Where `value` was authored, when it is a source slice. Host-side
+    /// only: a report's `range` indexes into `value` and maps through it.
+    #[serde(skip)]
+    pub value_span: Option<Span>,
 }
 
 impl PluginNode {
@@ -107,6 +114,9 @@ pub struct PluginDocument {
     pub nodes: Vec<PluginNode>,
     /// `lowered.artifact.scopes` names per binding-introducing op, in id order.
     pub scopes: Vec<(u32, Vec<String>)>,
+    /// The recorded parts of every merged text/interpolation run, keyed by
+    /// its `ui.interpolation` record (moved from the L2 artifact).
+    pub texts: SideTable<TextParts>,
 }
 
 impl PluginDocument {
@@ -117,6 +127,14 @@ impl PluginDocument {
     ///
     /// [`HostError::Split`] when the SFC container cannot be split.
     pub fn build(source: &str, filename: &str) -> Result<Self, HostError> {
+        Self::build_selected(source, filename, Projections::default())
+    }
+
+    pub(super) fn build_selected(
+        source: &str,
+        filename: &str,
+        projections: Projections,
+    ) -> Result<Self, HostError> {
         let descriptor = parse_sfc(source, SfcParseOptions::default())
             .map_err(|error| HostError::Split(error.message.to_string()))?;
         let mut document = Self {
@@ -125,10 +143,25 @@ impl PluginDocument {
             production: super::production::ProductionDocument::default(),
             nodes: Vec::new(),
             scopes: Vec::new(),
+            texts: SideTable::new(),
         };
-        let Some(template) = descriptor.template else {
-            return Ok(document);
-        };
+        if let Some(template) = descriptor.template.as_ref() {
+            // Script and custom-block projections do not read the template, so
+            // an unsupported template only drops the template records for them.
+            match document.lower_template(source, template) {
+                Err(_) if projections.any() => {}
+                result => result?,
+            }
+        }
+        projections.append(&mut document, &descriptor);
+        Ok(document)
+    }
+
+    fn lower_template(
+        &mut self,
+        source: &str,
+        template: &vize_croquis::sfc::SfcTemplateBlock<'_>,
+    ) -> Result<(), HostError> {
         if !vize_l1::container::lang::is_html_template(template.lang.as_deref())
             || template.src.is_some()
         {
@@ -139,7 +172,7 @@ impl PluginDocument {
         }
         let (start, end) = (template.loc.start, template.loc.end);
         let Some(content) = source.get(start..end) else {
-            return Ok(document);
+            return Ok(());
         };
         let root = SourceRoot::new(source).map_err(|_| HostError::Split("too large".into()))?;
         let block = root
@@ -147,18 +180,21 @@ impl PluginDocument {
             .map_err(|_| HostError::Split("template is not a source slice".into()))?;
         let allocator = Allocator::new();
         let (tree, errors) = vize_l1::markup::parse(&allocator, content);
-        let lowered = lower_source_block(&allocator, &tree, &errors, block);
-        let mut walk = Walk::default();
+        let mut lowered = lower_source_block(&allocator, &tree, &errors, block);
+        // L2 already counted the template ops. Grow only for extra projections.
+        let mut walk = Walk {
+            nodes: Vec::with_capacity(lowered.op_count as usize),
+        };
         walk.region(&lowered.artifact.root, None);
-        document.nodes = walk.nodes;
-        for id in 0..lowered.op_count {
-            let facts = NodeId::from_index(id).and_then(|node| lowered.artifact.scopes.get(node));
-            if let Some(facts) = facts {
-                let names = facts.bindings.iter().map(|b| b.name.to_string()).collect();
-                document.scopes.push((id, names));
-            }
+        self.nodes = walk.nodes;
+        self.texts = core::mem::take(&mut lowered.artifact.texts);
+        // Visit only populated scopes, then restore page order in the output buffer.
+        for (node, facts) in lowered.artifact.scopes.iter() {
+            let names = facts.bindings.iter().map(|b| b.name.to_string()).collect();
+            self.scopes.push((node.index(), names));
         }
-        Ok(document)
+        self.scopes.sort_unstable_by_key(|(id, _)| *id);
+        Ok(())
     }
 
     /// 1-based line and UTF-16 column of a byte offset.
@@ -189,7 +225,7 @@ impl Walk {
         fill: impl FnOnce(&mut PluginNode),
     ) -> usize {
         let at = self.nodes.len();
-        let mut node = PluginNode {
+        let node = self.nodes.push_mut(PluginNode {
             id: at as u32,
             parent,
             kind,
@@ -197,13 +233,15 @@ impl Walk {
             end: span.end,
             name: None,
             value: None,
+            first_string_argument: None,
             attrs: Vec::new(),
             attribute_spans: Vec::new(),
             alias: None,
             modifiers: Vec::new(),
-        };
-        fill(&mut node);
-        self.nodes.push(node);
+            expression_span: None,
+            value_span: None,
+        });
+        fill(node);
         at
     }
 
@@ -238,11 +276,19 @@ impl Walk {
             Op::Text(text) => {
                 self.push(parent, op.mnemonic(), text.span, |node| {
                     node.value = Some(text.content.to_owned());
+                    node.value_span = Some(text.span);
                 });
             }
             Op::Interpolation(interpolation) | Op::ChildValue(interpolation) => {
                 self.push(parent, op.mnemonic(), interpolation.span, |node| {
-                    node.value = Some(interpolation.expression.source().to_owned());
+                    let expression = &interpolation.expression;
+                    node.value = Some(expression.source().to_owned());
+                    let compound = matches!(
+                        expression,
+                        ExprRef::Opaque(opaque) if opaque.reason == OpaqueReason::Compound
+                    );
+                    node.expression_span = (!compound).then(|| expression.span());
+                    node.value_span = node.expression_span;
                 });
             }
             Op::Comment(comment) => {
@@ -266,6 +312,7 @@ impl Walk {
                 let binding = &for_op.binding;
                 let at = self.push(parent, op.mnemonic(), for_op.span, |node| {
                     node.value = Some(binding.source.source().to_owned());
+                    node.value_span = Some(binding.source.span());
                     node.alias = Some(ForAlias {
                         value: binding.value.source().to_owned(),
                         key: binding.key.as_ref().map(expr_text),
@@ -301,6 +348,7 @@ impl Walk {
             self.push(Some(owner), binding.mnemonic(), span, |node| {
                 node.name = name;
                 node.value = value;
+                node.value_span = binding_value_span(binding);
                 if let BindingOp::VueDirective(directive) = binding {
                     node.modifiers = directive
                         .modifiers
@@ -328,6 +376,20 @@ fn attrs(attributes: &[vize_l2::op::Attribute<'_>]) -> Vec<(String, Option<Strin
     let own =
         |attr: &vize_l2::op::Attribute<'_>| (attr.name.to_owned(), attr.value.map(str::to_owned));
     attributes.iter().map(own).collect()
+}
+
+/// Where a binding's `value` expression was authored.
+fn binding_value_span(binding: &BindingOp<'_>) -> Option<Span> {
+    let expression = match binding {
+        BindingOp::Bind(bind) => bind.value.as_ref(),
+        BindingOp::On(on) => return on.expression().map(|expression| expression.span()),
+        BindingOp::Model(model) => Some(&model.contract.read),
+        BindingOp::SlotContent(slot) => slot.params.as_ref(),
+        BindingOp::VueDirective(directive) => directive.value.as_ref(),
+        BindingOp::SlotsObject(object) => Some(&object.value),
+        _ => None,
+    };
+    expression.map(ExprRef::span)
 }
 
 /// A binding line's span, static name and expression text.
@@ -423,5 +485,10 @@ mod tests {
 #[cfg(feature = "plugin-template-facts")]
 mod observed;
 
+mod parts;
+pub use parts::InterpolationPart;
+
+#[cfg(test)]
+mod interpolation_tests;
 #[cfg(test)]
 mod model_expression_tests;

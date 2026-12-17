@@ -55,6 +55,14 @@ export function getRuleOptions(
         return { noMutatingProps: firstOption };
       }
       break;
+    case "script/no-boolean-default":
+      if (
+        options.length === 1 &&
+        (firstOption === "no-default" || firstOption === "default-false")
+      ) {
+        return { ruleOptions: { "script/no-boolean-default": firstOption } };
+      }
+      break;
     case "script/define-macros-order":
       if (isDefineMacrosOrderOption(firstOption)) {
         return { defineMacrosOrder: firstOption };
@@ -100,6 +108,11 @@ export function getRuleOptions(
     case "vue/mustache-interpolation-spacing":
       if (isMustacheInterpolationSpacingStyle(firstOption)) {
         return { ruleOptions: { "vue/mustache-interpolation-spacing": firstOption } };
+      }
+      break;
+    case "vue/next-tick-style":
+      if (firstOption === "promise" || firstOption === "callback") {
+        return { ruleOptions: { "vue/next-tick-style": firstOption } };
       }
       break;
     case "vue/v-on-event-hyphenation":

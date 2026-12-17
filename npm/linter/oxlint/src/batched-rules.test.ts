@@ -268,6 +268,16 @@ it("projects mustache interpolation spacing into the typed option map", () => {
   assert.equal(getRuleOptions("vue/mustache-interpolation-spacing", ["sometimes"]), undefined);
 });
 
+it("projects the nextTick style into the typed option map", () => {
+  assert.deepEqual(getRuleOptions("vue/next-tick-style", ["callback"]), {
+    ruleOptions: { "vue/next-tick-style": "callback" },
+  });
+  assert.deepEqual(getRuleOptions("vue/next-tick-style", ["promise"]), {
+    ruleOptions: { "vue/next-tick-style": "promise" },
+  });
+  assert.equal(getRuleOptions("vue/next-tick-style", ["sometimes"]), undefined);
+});
+
 it("projects the component definition name casing into the typed option map", () => {
   for (const casing of ["PascalCase", "kebab-case"]) {
     assert.deepEqual(getRuleOptions("vue/component-definition-name-casing", [casing]), {
@@ -353,4 +363,15 @@ it("canonical CSS map entries join the same selected native batch", () => {
   }
   assert.equal(nativeLint.mock.calls.length, 1);
   assert.deepEqual(nativeLint.mock.calls[0]?.[3], selection.names);
+});
+
+it("projects Boolean default policies without accepting invalid or extra values", () => {
+  for (const policy of ["no-default", "default-false"] as const) {
+    assert.deepEqual(getRuleOptions("script/no-boolean-default", [policy]), {
+      ruleOptions: { "script/no-boolean-default": policy },
+    });
+  }
+  for (const options of [[], [true], [null], [{}], ["allow-false"], ["default-false", {}]]) {
+    assert.equal(getRuleOptions("script/no-boolean-default", options), undefined);
+  }
 });

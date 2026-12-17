@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -74,6 +75,66 @@ try {
   // The native session evaluated the config once and its sidecar once, for both files.
   assert.equal(fs.readFileSync(path.join(project, "evaluations.log"), "utf8"), "x\nx\nx\nx\n");
 
+  // #14780: preserve the original project plugin/config/files. The same
+  // session must keep the enabled rule on Alert and both rules on Other.
+  const scoped = createReportedFixture("scoped");
+  const { PluginLintSession } = createRequire(import.meta.url)("@vizejs/native") as {
+    PluginLintSession: new (config: string) => {
+      enabled: boolean;
+      lint(source: string, filename: string): unknown;
+    };
+  };
+  const session = new PluginLintSession(path.join(scoped, "vite.config.mjs"));
+  assert.equal(session.enabled, true);
+  for (const [file, rules] of [
+    ["src/Alert.vue", ["no-ubadge"]],
+    ["src/Other.vue", ["no-ualert", "no-ubadge"]],
+    ["src/Alert.vue", ["no-ubadge"]],
+  ] as const) {
+    const filename = path.join(scoped, file);
+    assert.deepEqual(
+      session.lint(fs.readFileSync(filename, "utf8"), filename),
+      expectedNativePacket(filename, rules),
+    );
+  }
+  for (const wrapper of [false, true]) {
+    const observed = runOxlint(scoped, ["src/Alert.vue", "src/Other.vue"], wrapper);
+    assert.equal(observed.exitCode, 1, observed.stderr);
+    assert.deepEqual(report(observed.output), [
+      expectedOxlintPacket("src/Alert.vue", "no-ubadge", wrapper),
+      expectedOxlintPacket("src/Other.vue", "no-ualert", wrapper),
+      expectedOxlintPacket("src/Other.vue", "no-ubadge", wrapper),
+    ]);
+  }
+
+  // Rules disabled at the root can be enabled only by a matching entry.
+  const entryOnly = createReportedFixture("entry-only");
+  const config = path.join(entryOnly, "vite.config.mjs");
+  fs.writeFileSync(
+    config,
+    fs
+      .readFileSync(config, "utf8")
+      .replace(
+        "'team/no-ualert': 'error', 'team/no-ubadge': 'error'",
+        "'team/no-ualert': 'off', 'team/no-ubadge': 'off'",
+      )
+      .replace("files: ['src/Alert.vue']", "basePath: 'src', files: ['*.vue', '!Other.vue']")
+      .replace("'team/no-ualert': 'off' } },", "'team/no-ualert': 'warn' } },"),
+  );
+  const entrySession = new PluginLintSession(config);
+  assert.equal(entrySession.enabled, true);
+  for (const [file, rules] of [
+    ["src/Other.vue", []],
+    ["src/Alert.vue", ["no-ualert"]],
+    ["src/Other.vue", []],
+  ] as const) {
+    const filename = path.join(entryOnly, file);
+    assert.deepEqual(
+      entrySession.lint(fs.readFileSync(filename, "utf8"), filename),
+      expectedNativePacket(filename, rules, "warning"),
+    );
+  }
+
   const failing = createFixture("failing", 'throw new Error("rule-specificreason");');
   const failed = report(runOxlint(failing, ["Button.vue"]).output);
   assert.deepEqual(
@@ -100,31 +161,29 @@ function createFixture(name: string, failure: string): string {
   fs.writeFileSync(
     path.join(fixture, "vite.config.mjs"),
     `import { appendFileSync } from "node:fs";
-import { defineVizePlugin } from ${JSON.stringify(sdk)};
+import { defineRule, defineVizePlugin } from ${JSON.stringify(sdk)};
 appendFileSync(${log}, "x\\n");
 setInterval(() => {}, 1000);
 const design = defineVizePlugin({
   apiVersion: 2, stability: "experimental", name: "@acme/design", version: "1.0.0",
   setup(api) {
-    api.lint.rule({
+    api.lint.rule(defineRule({
       id: "no-raw-color",
-      meta: { messages: { raw: "Use a token instead of {value}. Keep the full message." }, defaultLevel: "error" },
-      visit: ["ui.bind"],
-      run(context) {
+      messages: { raw: "Use a token instead of {value}. Keep the full message." },
+      defaultLevel: "error",
+      visit: { ui: { bind(node, ctx) {
         ${failure}
-        for (const node of context.nodes)
-          if (node.name === "color") context.report({ node, messageId: "raw", data: { value: node.value } });
-      },
-    });
-    api.lint.rule({
+        if (node.name === "color") ctx.report({ node, messageId: "raw", data: { value: node.value } });
+      } } },
+    }));
+    api.lint.rule(defineRule({
       id: "no-raw-size",
-      meta: { messages: { raw: "Avoid size {value}." }, defaultLevel: "warn" },
-      visit: ["ui.bind"],
-      run(context) {
-        for (const node of context.nodes)
-          if (node.name === "size") context.report({ node, messageId: "raw", data: { value: node.value } });
-      },
-    });
+      messages: { raw: "Avoid size {value}." },
+      defaultLevel: "warn",
+      visit: { ui: { bind(node, ctx) {
+        if (node.name === "size") ctx.report({ node, messageId: "raw", data: { value: node.value } });
+      } } },
+    }));
   },
 });
 export default { vue: { plugins: [design()] } };
@@ -199,5 +258,72 @@ function runOxlint(
     exitCode: result.status ?? 1,
     output: result.stdout.trim(),
     stderr: result.stderr.trim(),
+  };
+}
+
+function createReportedFixture(name: string): string {
+  const fixture = createFixture(name, "");
+  const inputs = path.join(
+    workspaceRoot,
+    "tests/_fixtures/differential/linter/plugin-session-entry-scopes-14780",
+  );
+  for (const file of ["rule.mjs", "vite.config.mjs", "src/Alert.vue", "src/Other.vue"]) {
+    const destination = path.join(fixture, file);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(path.join(inputs, `${file}.txt`), destination);
+  }
+  const config = JSON.parse(fs.readFileSync(path.join(inputs, ".oxlintrc.json.txt"), "utf8"));
+  config.jsPlugins = [pluginEntry];
+  fs.writeFileSync(path.join(fixture, ".oxlintrc.json"), JSON.stringify(config));
+  fs.mkdirSync(path.join(fixture, "node_modules/@vizejs"), { recursive: true });
+  fs.symlinkSync(
+    path.join(workspaceRoot, "npm/plugin-sdk"),
+    path.join(fixture, "node_modules/@vizejs/plugin-sdk"),
+    "junction",
+  );
+  return fixture;
+}
+
+function expectedNativePacket(filename: string, rules: readonly string[], severity = "error") {
+  return {
+    filename,
+    errorCount: severity === "error" ? rules.length : 0,
+    warningCount: severity === "warning" ? rules.length : 0,
+    diagnostics: rules.map((rule) => {
+      const alert = rule === "no-ualert";
+      return {
+        rule: `team/${rule}`,
+        severity,
+        message: alert ? "Use Alert." : "Use Badge.",
+        help: null,
+        fix: null,
+        location: {
+          start: { line: 4, column: alert ? 11 : 35, offset: alert ? 58 : 82 },
+          end: { line: 4, column: alert ? 35 : 45, offset: alert ? 82 : 92 },
+        },
+      };
+    }),
+  };
+}
+
+function expectedOxlintPacket(filename: string, rule: string, wrapper: boolean) {
+  const alert = rule === "no-ualert";
+  return {
+    message: `[team/${rule}] ${alert ? "Use Alert." : "Use Badge."}${wrapper ? "" : ` (at <template>:4:${alert ? 11 : 35})`}`,
+    code: "vize(plugin-errors)",
+    severity: "error",
+    filename,
+    labels: [
+      {
+        span: wrapper
+          ? {
+              offset: alert ? 58 : 82,
+              length: alert ? 24 : 10,
+              line: 4,
+              column: alert ? 11 : 35,
+            }
+          : { offset: 16, length: 0, line: 2, column: 2 },
+      },
+    ],
   };
 }

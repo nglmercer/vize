@@ -8,8 +8,10 @@
 //!
 //! A Vue 3 template without an Options API default export reads the names it
 //! cannot bind off the generated `$TemplateInstance` (the public instance
-//! with its `ComponentCustomProperties`); the missing-property diagnostic that
-//! names that generated type gets the same instance wording.
+//! with its `ComponentCustomProperties`), and a strict template off the
+//! generated `$StrictTemplateContext` (the instance's `$`-globals only); the
+//! missing-property diagnostic that names either generated type gets the same
+//! instance wording.
 
 use std::ops::Range;
 use vize_atelier_sfc::{SfcParseOptions, parse_sfc};
@@ -20,6 +22,8 @@ const MISSING_PROPERTY: &str = "Property '";
 const DOES_NOT_EXIST_ON_TYPE: &str = "' does not exist on type '";
 /// The generated type a template reads its unknown names off.
 pub const TEMPLATE_INSTANCE_TYPE: &str = "$TemplateInstance";
+/// The generated type a strict template reads its unknown names off.
+const STRICT_TEMPLATE_CONTEXT_TYPE: &str = "$StrictTemplateContext";
 
 /// Whether TypeScript reports `code` for a lexical lookup that failed.
 pub const fn is_lexical_lookup_failure(code: u32) -> bool {
@@ -50,13 +54,34 @@ pub fn instance_diagnostic(code: u32, message: &str) -> Option<(u32, String)> {
     let rest = message.strip_prefix(MISSING_PROPERTY)?;
     let (name, rest) = rest.split_once(DOES_NOT_EXIST_ON_TYPE)?;
     let rest = rest
-        .strip_prefix(TEMPLATE_INSTANCE_TYPE)?
+        .strip_prefix(TEMPLATE_INSTANCE_TYPE)
+        .or_else(|| rest.strip_prefix(STRICT_TEMPLATE_CONTEXT_TYPE))?
         .strip_prefix('\'')?;
     match code {
         2339 if rest == "." => Some((2339, missing_instance_property(name))),
         2551 => {
             let suggestion = rest.strip_prefix(". Did you mean '")?.strip_suffix("'?")?;
             Some((2551, missing_instance_property_suggestion(name, suggestion)))
+        }
+        _ => None,
+    }
+}
+
+/// The generated receiver of an Options API component's `this`.
+const OPTIONS_THIS_TYPE: &str = "$This";
+
+/// The instance-level message of a property an Options API `this` lacks
+/// (`this.greeet` in a method or computed), or `None` for anything else.
+/// The receiver is the component instance, wherever in the SFC it is read.
+pub fn options_this_diagnostic(code: u32, message: &str) -> Option<String> {
+    let rest = message.strip_prefix(MISSING_PROPERTY)?;
+    let (name, rest) = rest.split_once(DOES_NOT_EXIST_ON_TYPE)?;
+    let rest = rest.strip_prefix(OPTIONS_THIS_TYPE)?.strip_prefix('\'')?;
+    match code {
+        2339 if rest == "." => Some(missing_instance_property(name)),
+        2551 => {
+            let suggestion = rest.strip_prefix(". Did you mean '")?.strip_suffix("'?")?;
+            Some(missing_instance_property_suggestion(name, suggestion))
         }
         _ => None,
     }
@@ -107,6 +132,34 @@ mod tests {
     }
 
     #[test]
+    fn a_property_the_options_api_this_lacks_is_missing_on_the_instance() {
+        use super::options_this_diagnostic;
+        assert_eq!(
+            options_this_diagnostic(
+                2551,
+                "Property 'greeet' does not exist on type '$This'. Did you mean 'greet'?"
+            )
+            .as_deref(),
+            Some(
+                "Property 'greeet' does not exist on the component instance. Did you mean 'greet'?"
+            )
+        );
+        assert_eq!(
+            options_this_diagnostic(2339, "Property 'gone' does not exist on type '$This'.")
+                .as_deref(),
+            Some("Property 'gone' does not exist on the component instance.")
+        );
+        assert_eq!(
+            options_this_diagnostic(2339, "Property 'gone' does not exist on type '$ThisOther'."),
+            None
+        );
+        assert_eq!(
+            options_this_diagnostic(2322, "Property 'gone' does not exist on type '$This'."),
+            None
+        );
+    }
+
+    #[test]
     fn other_diagnostics_are_left_alone() {
         assert_eq!(
             instance_diagnostic(2322, "Type 'string' is not assignable to type 'number'."),
@@ -146,6 +199,27 @@ mod tests {
             Some((
                 2551,
                 "Property 'isSp' does not exist on the component instance. Did you mean 'isSP'?"
+                    .into()
+            ))
+        );
+        assert_eq!(
+            instance_diagnostic(
+                2339,
+                "Property 'missingBody' does not exist on type '$StrictTemplateContext'."
+            ),
+            Some((
+                2339,
+                "Property 'missingBody' does not exist on the component instance.".into()
+            ))
+        );
+        assert_eq!(
+            instance_diagnostic(
+                2551,
+                "Property 'greeet' does not exist on type '$StrictTemplateContext'. Did you mean 'greet'?"
+            ),
+            Some((
+                2551,
+                "Property 'greeet' does not exist on the component instance. Did you mean 'greet'?"
                     .into()
             ))
         );

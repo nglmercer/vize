@@ -17,6 +17,39 @@ const pair = (
 ): RuleExample => ({ bad, good, evidence, ...extra });
 
 export const overrides: Record<string, RuleExample> = {
+  "ecosystem/tailwind-no-conflicting-classes": pair(
+    template('  <div class="p-2 text-sm p-4">Tailwind</div>'),
+    template('  <div class="p-4 text-sm">Tailwind</div>'),
+    "crates/vize/tests/lint_execution_config_cli/tailwind_standalone_helpers.rs",
+    {
+      note: "The same opt-in rule checks configured helper calls in standalone JavaScript and TypeScript. With `linter.tailwind: { entry: './app.css', callees: ['cn'] }`, `export const badge = cn('p-2 p-4')` reports the authored `p-4`. Run `vize lint App.vue badge.ts` with the project's Tailwind v4 installed. Calls to other names, independent arguments and conditional branches stay separate; escaped strings and interpolation fragments are skipped. Options alone do not enable the rule, and no automatic edits are made.",
+      noteJa:
+        "同じ opt-in ルールで、単独の JavaScript / TypeScript 内の設定済み helper も検査します。`linter.tailwind: { entry: './app.css', callees: ['cn'] }` を設定すると、`export const badge = cn('p-2 p-4')` の元ソースの `p-4` に診断が付きます。プロジェクトに Tailwind v4 をインストールし、`vize lint App.vue badge.ts` を実行してください。別名の呼び出しや独立した引数・条件分岐は混ぜず、エスケープされた文字列や補間途中のクラスは検査しません。オプションだけではルールは有効にならず、自動修正も行いません。",
+    },
+  ),
+  "ecosystem/tailwind-no-restricted-classes": pair(
+    template(`  <div class="text-red-500" />
+  <div :class="active ? 'text-red-500' : 'text-current'" />`),
+    template(`  <div class="text-current" />
+  <div :class="active ? 'text-current' : 'text-current'" />`),
+    "crates/vize/tests/lint_execution_config_cli/tailwind_restrictions.rs",
+    {
+      ruleOptions: { restrict: [{ pattern: "^text-red-500$", message: "Use a semantic color." }] },
+      tailwind: { callees: ["cn"] },
+      scope: {
+        en: "Vue SFC templates and configured helper calls in standalone JavaScript/TypeScript modules",
+        ja: "Vue SFC のテンプレートと、単独の JavaScript/TypeScript モジュール内で設定したヘルパー呼び出し",
+      },
+      scopeNote: {
+        en: "`linter.tailwind.callees` selects helpers such as `cn`. Unconfigured calls and allowed classes are ignored. No Tailwind CSS entry is required, and the rule offers no automatic fix.",
+        ja: "`linter.tailwind.callees` で `cn` などのヘルパーを指定します。未設定の呼び出しと許可されたクラスは報告しません。Tailwind CSS のエントリーは不要で、自動修正は提供しません。",
+      },
+      note: "Run the generated task: `vp run lint`, or `vp run vize:lint` when `package.json` already has a `lint` script. If that name is already a `package.json` script or a `run.tasks` entry, choose an unused name with `options.tasks` in the second `defineConfig` argument, for example `{ tasks: { lint: 'vize-lint' } }`, then run `vp run vize-lint`.",
+      noteJa:
+        "生成タスクを `vp run lint` で実行します。`package.json` に `lint` スクリプトが既にある場合は `vp run vize:lint` を実行します。その名前が `package.json` のスクリプトや `run.tasks` のエントリで既に使われている場合は、`defineConfig` の第 2 引数の `options.tasks` で未使用の名前を選びます。例えば `{ tasks: { lint: 'vize-lint' } }` を渡し、`vp run vize-lint` を実行します。",
+      runNote: true,
+    },
+  ),
   ...catalogueAdditionExamples,
   ...scopedOverrides,
   ...verifiedOverrides,

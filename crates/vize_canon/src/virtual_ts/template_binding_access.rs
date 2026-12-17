@@ -76,6 +76,8 @@ impl InstanceStorage<'_> {
 
 #[derive(Debug)]
 pub(crate) struct TemplateBindingAccess<'a> {
+    summary: Option<&'a Croquis>,
+    pub(crate) setup_ref_captures: &'a [String],
     names: Cow<'a, FxHashMap<String, Receiver>>,
     /// Authored Options API members that already have lexical declarations.
     /// They stay out of the property-receiver projection.
@@ -88,6 +90,8 @@ pub(crate) struct TemplateBindingAccess<'a> {
 impl Default for TemplateBindingAccess<'_> {
     fn default() -> Self {
         Self {
+            summary: None,
+            setup_ref_captures: &[],
             names: Cow::Owned(FxHashMap::default()),
             lexical: Cow::Owned(FxHashSet::default()),
             instance: None,
@@ -98,8 +102,9 @@ impl Default for TemplateBindingAccess<'_> {
 }
 
 impl<'a> TemplateBindingAccess<'a> {
-    pub(crate) fn collect(summary: &Croquis, options_api: bool) -> Self {
+    pub(crate) fn collect(summary: &'a Croquis, options_api: bool) -> Self {
         let mut result = Self::from_props(collect_template_prop_names(summary));
+        result.summary = Some(summary);
         if !options_api && let Some(descriptor) = summary.options_descriptor.as_ref() {
             for member in &descriptor.members {
                 let Some(name) = vize_croquis::croquis::normalize_options_template_binding_name(
@@ -353,6 +358,8 @@ impl<'a> TemplateBindingAccess<'a> {
 
     pub(crate) fn for_scope(&self, scope_id: ScopeId) -> TemplateBindingAccess<'_> {
         TemplateBindingAccess {
+            summary: self.summary,
+            setup_ref_captures: self.setup_ref_captures,
             names: Cow::Borrowed(self.names.as_ref()),
             lexical: Cow::Borrowed(self.lexical.as_ref()),
             instance: self

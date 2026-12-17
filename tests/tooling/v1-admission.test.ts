@@ -78,9 +78,16 @@ function readManifest(file: string) {
 }
 
 void test("the qualification manifest workflow calls admission for the same exact source", () => {
+  const inventory = workflow("v1-supported-matrix.yml").jobs["inventory-contract"];
+  assert.equal(
+    inventory.steps?.some(({ run }) => run?.includes("--enforce-complete")),
+    false,
+    "the static unbound inventory must not stop receipt admission",
+  );
   const caller = workflow("v1-supported-matrix.yml").jobs.admission;
   assert.deepEqual(caller, {
-    needs: "inventory-contract",
+    needs: ["inventory-contract", "compiler-vdom-five-case"],
+    if: "${{ !cancelled() && needs['inventory-contract'].result == 'success' }}",
     uses: "./.github/workflows/02-v1-admission.yml",
     with: {
       candidate_sha: "${{ github.event.pull_request.head.sha || github.sha }}",
@@ -121,7 +128,7 @@ void test("the qualification manifest workflow calls admission for the same exac
   ]);
 });
 
-void test("the host admission program passes enforcement through to the exact CLI", () => {
+void test("the joint admission program passes enforcement through to the exact CLI", () => {
   const admission = workflow("02-v1-admission.yml").jobs.admission;
   const step = admission.steps!.find(({ name }) => name === "Admit every required host row")!;
   const temporary = mkdtempSync(path.join(os.tmpdir(), "vize-v1-admission-"));
@@ -141,6 +148,7 @@ void test("the host admission program passes enforcement through to the exact CL
           CANDIDATE_SHA: candidate,
           ENFORCE_COMPLETE: enforce,
           HOST_RECEIPTS: admission.env!.HOST_RECEIPTS,
+          FIVE_CASE_BUNDLES: admission.env!.FIVE_CASE_BUNDLES,
           GITHUB_RUN_ID: String(runIdentity.run),
           GITHUB_RUN_ATTEMPT: String(runIdentity.runAttempt),
           NODE_ARGUMENTS_LOG: log,
@@ -148,15 +156,16 @@ void test("the host admission program passes enforcement through to the exact CL
       });
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(readFileSync(log, "utf8").trimEnd().split("\n"), [
-        "tools/commands/release/v1-exact-candidate.ts",
-        "admit-run",
+        "tools/commands/release/v1-qualification-admission.ts",
         "--candidate",
         candidate,
         "--run",
         String(runIdentity.run),
         "--run-attempt",
         String(runIdentity.runAttempt),
-        "--receipts",
+        "--five-case-bundles",
+        ".qualification/v1-five-case-bundles",
+        "--host-bundles",
         ".qualification/v1-host-receipts",
         "--output",
         ".qualification/v1-exact-candidate-manifest.json",

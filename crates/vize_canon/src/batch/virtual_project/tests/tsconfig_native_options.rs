@@ -6,6 +6,49 @@ use super::{SHARED_HELPERS_FILE, VirtualProject, unique_case_dir};
 mod jsconfig;
 
 #[test]
+fn import_emit_modes_follow_the_nearest_installed_typescript() {
+    let root = unique_case_dir("tsconfig-import-emit-modes");
+    let package = root.join("node_modules/typescript");
+    fs::create_dir_all(&package).unwrap();
+    let selected = root.join("tsconfig.json");
+    for (version, mode, retained) in [
+        ("4.9.5", "preserve", false),
+        ("4.0.2", "remove", false),
+        ("4.9.5", "error", true),
+        ("4.9.5", "unknown", true),
+        ("5.8.3", "preserve", true),
+        ("7.0.2", "preserve", true),
+        ("invalid", "preserve", true),
+    ] {
+        fs::write(
+            package.join("package.json"),
+            serde_json::json!({"version": version}).to_string(),
+        )
+        .unwrap();
+        let options = serde_json::json!({"importsNotUsedAsValues": mode, "noSuchOption": true, "baseUrl": "."});
+        let source = serde_json::json!({"compilerOptions": options}).to_string();
+        fs::write(&selected, &source).unwrap();
+        let mut project = VirtualProject::new(&root).unwrap();
+        project.set_tsconfig_path(Some(selected.clone()));
+        project.materialize().unwrap();
+        let (probe, _) = project.write_option_probe_tsconfig().unwrap().unwrap();
+        for config in [project.generated_tsconfig_path(), probe] {
+            let value: serde_json::Value =
+                serde_json::from_slice(&fs::read(config).unwrap()).unwrap();
+            let actual = &value["compilerOptions"];
+            assert_eq!(
+                actual.get("importsNotUsedAsValues").is_some(),
+                retained,
+                "{version} {mode}"
+            );
+            assert_eq!(actual["noSuchOption"], true);
+        }
+        assert_eq!(fs::read_to_string(&selected).unwrap(), source);
+    }
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn materialized_tsconfig_normalizes_native_removed_options() {
     let case_dir = unique_case_dir("tsconfig-native-removed-options");
     let _ = fs::remove_dir_all(&case_dir);
@@ -357,4 +400,111 @@ fn declaration_tsconfig_turns_off_options_that_only_add_diagnostics() {
     );
 
     let _ = fs::remove_dir_all(&case_dir);
+}
+
+#[test]
+fn relative_type_libraries_resolve_from_the_selected_config() {
+    let root = unique_case_dir("tsconfig-relative-type-libraries");
+    let app = root.join("app");
+    fs::create_dir_all(&app).unwrap();
+    fs::write(
+        root.join("base.json"),
+        r#"{"compilerOptions":{"types":["./auto-imports.d.ts","../shared.d.ts","vite/client","@scope/pkg",".hidden"]}}"#,
+    )
+    .unwrap();
+    let selected = app.join("tsconfig.web.json");
+    fs::write(&selected, r#"{"extends":"../base.json"}"#).unwrap();
+    let vue = app.join("App.vue");
+    fs::write(&vue, "<template><p /></template>").unwrap();
+    let mut project = VirtualProject::new(&root).unwrap();
+    let snapshot = crate::batch::snapshot_tsconfig_compiler_options(&root, &selected).unwrap();
+    project.set_tsconfig_path(Some(selected));
+    project.register_path(&vue).unwrap();
+    project.materialize().unwrap();
+    let config: serde_json::Value =
+        serde_json::from_slice(&fs::read(project.generated_tsconfig_path()).unwrap()).unwrap();
+    let absolute = |name: &str| {
+        vize_carton::path::canonicalize_non_verbatim(&root)
+            .join(name)
+            .to_string_lossy()
+            .replace('\\', "/")
+    };
+    assert_eq!(
+        config["compilerOptions"]["types"],
+        serde_json::json!([
+            absolute("app/auto-imports.d.ts"),
+            absolute("shared.d.ts"),
+            "vite/client",
+            "@scope/pkg",
+            ".hidden"
+        ]),
+    );
+    assert_eq!(snapshot["types"], config["compilerOptions"]["types"]);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn registered_type_libraries_keep_one_identity_and_custom_roots_keep_precedence() {
+    let root = unique_case_dir("registered-type-libraries");
+    let app = root.join("app");
+    fs::create_dir_all(&app).unwrap();
+    let selected = app.join("tsconfig.json");
+    let local = app.join("auto-imports.d.ts");
+    fs::write(&local, "declare const local: string").unwrap();
+    fs::write(
+        &selected,
+        r#"{"compilerOptions":{"types":["./auto-imports.d.ts","..\\shared.d.ts"]}}"#,
+    )
+    .unwrap();
+    let mut project = VirtualProject::new(&root).unwrap();
+    project.set_tsconfig_path(Some(selected.clone()));
+    project.register_path(&local).unwrap();
+    project.materialize().unwrap();
+    let config: serde_json::Value =
+        serde_json::from_slice(&fs::read(project.generated_tsconfig_path()).unwrap()).unwrap();
+    let canonical = vize_carton::path::canonicalize_non_verbatim(&root);
+    let mirror = &project
+        .find_by_original(&canonical.join("app/auto-imports.d.ts"))
+        .unwrap()
+        .virtual_path;
+    assert_eq!(
+        config["compilerOptions"]["types"],
+        serde_json::json!([
+            mirror.to_string_lossy().replace('\\', "/"),
+            canonical
+                .join("shared.d.ts")
+                .to_string_lossy()
+                .replace('\\', "/")
+        ]),
+    );
+    fs::write(
+        &selected,
+        r#"{"compilerOptions":{"typeRoots":["./custom-types"],"types":["./local"]}}"#,
+    )
+    .unwrap();
+    let snapshot = crate::batch::snapshot_tsconfig_compiler_options(&root, &selected).unwrap();
+    assert_eq!(snapshot["types"], serde_json::json!(["./local"]));
+    let _ = fs::remove_dir_all(root);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_tsconfig_resolves_extends_and_types_beside_the_selected_path() {
+    let root = unique_case_dir("symlinked-tsconfig-types");
+    let app = root.join("app");
+    fs::create_dir_all(&app).unwrap();
+    fs::write(root.join("base.json"), r#"{"extends":"./parent.json"}"#).unwrap();
+    fs::write(
+        app.join("parent.json"),
+        r#"{"compilerOptions":{"types":["./local.d.ts"]}}"#,
+    )
+    .unwrap();
+    let selected = app.join("tsconfig.json");
+    std::os::unix::fs::symlink("../base.json", &selected).unwrap();
+    let snapshot = crate::batch::snapshot_tsconfig_compiler_options(&root, &selected).unwrap();
+    assert_eq!(
+        snapshot["types"],
+        serde_json::json!([app.join("local.d.ts")])
+    );
+    let _ = fs::remove_dir_all(root);
 }

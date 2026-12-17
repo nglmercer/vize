@@ -1,7 +1,9 @@
 //! The Patina integration tests, linked as one binary instead of one per file.
 
 mod attribute_hyphenation_ignore;
+mod attribute_order_options;
 mod jade_profile_lint;
+mod no_unused_vars_options;
 mod plain_script_rules;
 mod public_expression_reports;
 mod v_bind_prop_longform;
@@ -80,6 +82,7 @@ mod native_template_element_callbacks;
 mod native_template_lint;
 mod native_textarea_mustache;
 mod next_tick_history;
+mod next_tick_style_resolution;
 mod no_bare_strings_target_options;
 mod no_dupe_keys_447;
 mod no_dupe_keys_eslint_suppression;

@@ -16,6 +16,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub mod host;
 mod rules;
+mod targets;
 
 use serde_json::Value;
 use vize_carton::config::plugin_plan::{PlannedCapability, PlannedPlugin, VerifiedPluginPlan};
@@ -23,9 +24,9 @@ use vize_l0::analysis::AnalysisManager;
 use vize_l0::config::{DirectiveContract, LintRuleSeverity};
 use vize_l0::{FxHashMap, FxHashSet, String, cstr};
 
-use super::batch::{BuiltBatch, PluginSpec, build_batch};
+use super::batch::{BuiltBatch, PluginSpec, build_batch, build_v2_batch, validate_spec};
 use super::directives::{DIRECTIVE_CONTRACT_RULE, directive_contract_diagnostics};
-use super::document::PluginDocument;
+use super::document::{PluginDocument, PluginNode, Projections};
 use super::facts::REGISTRY;
 use crate::LintDiagnostic;
 use rules::Rules;
@@ -78,14 +79,16 @@ pub struct PluginLintJobs {
     digest: String,
     jobs: Vec<Job>,
     directives: Vec<DirectiveContract>,
+    projections: Projections,
 }
 
 /// One Vue document lowered once, with its batch for every job.
 pub struct LoweredDocument {
     /// The document the reports map back to.
     pub document: PluginDocument,
-    /// Its batch for every job, in job order.
-    pub batches: Vec<BuiltBatch>,
+    /// Its batch for every job, in job order. `None` when a v2 rule visits
+    /// no record of the document: it builds no facts and never crosses.
+    pub batches: Vec<Option<BuiltBatch>>,
     /// Diagnostics found without JS: directive contract violations.
     pub native: Vec<LintDiagnostic>,
 }
@@ -94,7 +97,8 @@ pub struct LoweredDocument {
 pub struct JobAnswer {
     /// Nanoseconds the job spent in JS.
     pub js_ns: f64,
-    /// Diagnostics per requested document, in request order.
+    /// Diagnostics per requested document, in request order (none for a
+    /// document the job skipped).
     pub documents: Vec<Vec<LintDiagnostic>>,
 }
 
@@ -136,7 +140,16 @@ impl PluginLintJobs {
                 )
                 .collect(),
         );
+        let mut projections = Projections::default();
+        for job in &jobs {
+            if job.capability == "lint.rule" {
+                for kind in job.visit.iter().flatten() {
+                    projections.select(kind);
+                }
+            }
+        }
         Ok(Some(Self {
+            projections,
             digest: plan.digest().into(),
             jobs,
             directives,
@@ -161,7 +174,7 @@ impl PluginLintJobs {
             .collect()
     }
 
-    /// Rule IDs whose fixes `--fix` may apply (`meta.fixable === "safe"`).
+    /// Rule IDs whose fixes `--fix` may apply (`fixable: "safe"`).
     pub fn safe_fix_ids(&self) -> FxHashSet<&'static str> {
         self.jobs
             .iter()
@@ -172,7 +185,8 @@ impl PluginLintJobs {
     /// Lower one SFC for every job. `Ok(None)` when the plugin records cannot
     /// represent its template.
     pub fn lower(&self, source: &str, filename: &str) -> Result<Option<LoweredDocument>, String> {
-        let Ok(document) = PluginDocument::build(source, filename) else {
+        let Ok(document) = PluginDocument::build_selected(source, filename, self.projections)
+        else {
             return Ok(None);
         };
         let mut facts = AnalysisManager::new(&REGISTRY);
@@ -187,8 +201,25 @@ impl PluginLintJobs {
                     visit: job.visit.as_deref(),
                     demands: &job.demands,
                 };
-                build_batch(&document, &spec, &mut facts)
-                    .map_err(|error| cstr!("[plugin/plan-invalid] {}: {error}", job.plugin))
+                let invalid = |error| cstr!("[plugin/plan-invalid] {}: {error}", job.plugin);
+                if job.capability != "lint.rule" {
+                    // v1 plugins see every document, as their packets always did.
+                    return build_batch(&document, &spec, &mut facts)
+                        .map(Some)
+                        .map_err(invalid);
+                }
+                let visited = |node: &PluginNode| {
+                    job.visit
+                        .as_deref()
+                        .is_none_or(|kinds| kinds.iter().any(|kind| kind == node.kind))
+                };
+                if !document.nodes.iter().any(visited) {
+                    validate_spec(&spec).map_err(invalid)?;
+                    return Ok(None);
+                }
+                build_v2_batch(&document, &spec, &mut facts)
+                    .map(Some)
+                    .map_err(invalid)
             })
             .collect::<Result<Vec<_>, String>>()?;
         let native = directive_contract_diagnostics(&document, &self.directives);
@@ -199,26 +230,72 @@ impl PluginLintJobs {
         }))
     }
 
-    /// One sidecar request carrying every job over `documents`.
+    /// Whether any job has a batch for `documents`. Without one, no request
+    /// is needed.
+    pub fn crosses_for(&self, documents: &[&LoweredDocument]) -> bool {
+        self.crosses()
+            && documents
+                .iter()
+                .any(|lowered| lowered.batches.iter().any(Option::is_some))
+    }
+
+    /// One sidecar request carrying every job over `documents`. A job lists
+    /// only the documents it has a batch for. v2 batches travel as JSON
+    /// values; v1 batches keep their exact string packets.
     pub fn request(&self, documents: &[&LoweredDocument]) -> Result<Vec<u8>, String> {
-        let mut jobs: Vec<Vec<Value>> = vec![Vec::new(); self.jobs.len()];
-        for lowered in documents {
-            for (position, built) in lowered.batches.iter().enumerate() {
-                if let Some(batches) = jobs.get_mut(position) {
-                    batches.push(serde_json::json!({ "file": lowered.document.filename.as_str(), "batch": built.json }));
-                }
-            }
+        fn text(out: &mut Vec<u8>, value: &str) -> Result<(), String> {
+            serde_json::to_writer(out, value).map_err(|error| cstr!("{error}"))
         }
-        let request = serde_json::json!({
-            "digest": self.digest.as_str(),
-            "jobs": self.jobs.iter().zip(jobs).map(|(job, documents)| serde_json::json!({
-                "capability": job.capability,
-                "documents": documents,
-                "key": job.key.as_str(),
-                "plugin": job.plugin.as_str(),
-            })).collect::<Vec<_>>(),
-        });
-        serde_json::to_vec(&request).map_err(|error| cstr!("{error}"))
+
+        // Batches dominate the packet. Reserve their known bytes plus space
+        // for the envelope, then escape strings directly into the final buffer.
+        let bytes = documents
+            .iter()
+            .flat_map(|doc| {
+                doc.batches
+                    .iter()
+                    .flatten()
+                    .map(|batch| batch.json.len() + doc.document.filename.len() + 24)
+            })
+            .sum::<usize>();
+        let mut request = Vec::with_capacity(bytes + self.digest.len() + 128 * self.jobs.len());
+        request.extend_from_slice(b"{\"digest\":");
+        text(&mut request, &self.digest)?;
+        request.extend_from_slice(b",\"jobs\":[");
+        for (position, job) in self.jobs.iter().enumerate() {
+            if position > 0 {
+                request.push(b',');
+            }
+            request.extend_from_slice(b"{\"capability\":");
+            text(&mut request, job.capability)?;
+            request.extend_from_slice(b",\"documents\":[");
+            let mut first = true;
+            for lowered in documents {
+                let Some(Some(built)) = lowered.batches.get(position) else {
+                    continue;
+                };
+                if !first {
+                    request.push(b',');
+                }
+                first = false;
+                request.extend_from_slice(b"{\"file\":");
+                text(&mut request, &lowered.document.filename)?;
+                request.extend_from_slice(b",\"batch\":");
+                if job.capability == "lint.rule" {
+                    request.extend_from_slice(built.json.as_bytes());
+                } else {
+                    text(&mut request, &built.json)?;
+                }
+                request.push(b'}');
+            }
+            request.extend_from_slice(b"],\"key\":");
+            text(&mut request, &job.key)?;
+            request.extend_from_slice(b",\"plugin\":");
+            text(&mut request, &job.plugin)?;
+            request.push(b'}');
+        }
+        request.extend_from_slice(b"]}");
+        Ok(request)
     }
 
     /// Map the sidecar's answer to diagnostics, per job and then per document.
@@ -245,26 +322,35 @@ impl PluginLintJobs {
         self.jobs
             .iter()
             .zip(answered)
-            .map(|(job, answer)| {
-                let replies = field(answer, "documents")
+            .enumerate()
+            .map(|(position, (job, answer))| {
+                let mut replies = field(answer, "documents")
                     .as_array()
                     .map(Vec::as_slice)
-                    .unwrap_or_default();
-                if replies.len() != documents.len() {
-                    return Err(cstr!(
+                    .unwrap_or_default()
+                    .iter();
+                let missing = || {
+                    cstr!(
                         "[plugin/plan-stale] {}: missing document reports",
                         job.plugin
-                    ));
+                    )
+                };
+                let mapped = documents
+                    .iter()
+                    .map(|lowered| match lowered.batches.get(position) {
+                        Some(Some(_)) => {
+                            let reply = replies.next().ok_or_else(missing)?;
+                            job.rules.map(&lowered.document, field(reply, "reports"))
+                        }
+                        _ => Ok(Vec::new()),
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                if replies.next().is_some() {
+                    return Err(missing());
                 }
                 Ok(JobAnswer {
                     js_ns: field(answer, "jsNs").as_f64().unwrap_or_default(),
-                    documents: documents
-                        .iter()
-                        .zip(replies)
-                        .map(|(lowered, reply)| {
-                            job.rules.map(&lowered.document, field(reply, "reports"))
-                        })
-                        .collect::<Result<_, _>>()?,
+                    documents: mapped,
                 })
             })
             .collect()

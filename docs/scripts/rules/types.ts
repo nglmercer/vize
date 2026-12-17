@@ -42,9 +42,15 @@ export interface RuleExample {
   typeAware?: boolean;
   standaloneScript?: boolean;
   scope?: LocalizedText;
+  /** Paragraph shown directly under the scope line. */
+  scopeNote?: LocalizedText;
+  /** `linter.tailwind` settings the example configuration needs. */
+  tailwind?: JsonValue;
   ruleOptions?: JsonValue;
   note?: string;
   noteJa?: string;
+  /** The note says how to run the linter, so it replaces the closing run line. */
+  runNote?: boolean;
   eslintDifference?: Partial<Record<"en" | "ja" | "zh-CN" | "pt-BR" | "fr", string>>;
   eslintDifferenceHeading?: Partial<Record<"en" | "ja" | "zh-CN" | "pt-BR" | "fr", string>>;
   filename?: string;

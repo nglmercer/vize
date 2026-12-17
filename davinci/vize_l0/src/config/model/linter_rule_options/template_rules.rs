@@ -8,6 +8,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::String;
 
+mod attribute_order;
+
+pub use attribute_order::{AttributeOrderEntry, AttributeOrderGroup, AttributeOrderOptions};
+
 /// `vue/no-duplicate-attributes`. Both fields default to `true`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
@@ -62,10 +66,25 @@ pub struct NoVHtmlOptions {
     pub ignore_pattern: Option<String>,
 }
 
+/// `vue/no-unused-vars`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+pub struct NoUnusedVarsOptions {
+    /// Accept an unused alias whose name matches this regular expression.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ignore_pattern: Option<String>,
+}
+
 /// Flattened options for the configurable eslint-plugin-vue template rules.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TemplateRuleOptions {
+    /// `vue/attribute-order`.
+    #[serde(
+        rename = "vue/attribute-order",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub attribute_order: Option<AttributeOrderOptions>,
     /// `vue/no-duplicate-attributes`.
     #[serde(
         rename = "vue/no-duplicate-attributes",
@@ -96,6 +115,9 @@ pub struct TemplateRuleOptions {
         skip_serializing_if = "Option::is_none"
     )]
     pub no_unused_components: Option<NoUnusedComponentsOptions>,
+    /// `vue/no-unused-vars`.
+    #[serde(rename = "vue/no-unused-vars", skip_serializing_if = "Option::is_none")]
+    pub no_unused_vars: Option<NoUnusedVarsOptions>,
     /// `vue/no-v-html`.
     #[serde(rename = "vue/no-v-html", skip_serializing_if = "Option::is_none")]
     pub no_v_html: Option<NoVHtmlOptions>,
@@ -104,16 +126,21 @@ pub struct TemplateRuleOptions {
 impl TemplateRuleOptions {
     /// Whether no template rule has options.
     pub fn is_empty(&self) -> bool {
-        self.no_duplicate_attributes.is_none()
+        self.attribute_order.is_none()
+            && self.no_duplicate_attributes.is_none()
             && self.no_multiple_template_root.is_none()
             && self.no_lone_template.is_none()
             && self.no_static_inline_styles.is_none()
             && self.no_unused_components.is_none()
+            && self.no_unused_vars.is_none()
             && self.no_v_html.is_none()
     }
 
     /// Apply a later config layer. Each authored object replaces the earlier one.
     pub fn merge_from(&mut self, overlay: &Self) {
+        if overlay.attribute_order.is_some() {
+            self.attribute_order = overlay.attribute_order.clone();
+        }
         if overlay.no_duplicate_attributes.is_some() {
             self.no_duplicate_attributes = overlay.no_duplicate_attributes;
         }
@@ -128,6 +155,9 @@ impl TemplateRuleOptions {
         }
         if overlay.no_unused_components.is_some() {
             self.no_unused_components = overlay.no_unused_components;
+        }
+        if overlay.no_unused_vars.is_some() {
+            self.no_unused_vars = overlay.no_unused_vars.clone();
         }
         if overlay.no_v_html.is_some() {
             self.no_v_html = overlay.no_v_html.clone();

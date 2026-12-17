@@ -146,7 +146,7 @@ pub use no_invalid_html_attribute::NoInvalidHtmlAttribute;
 pub use no_reserved_component_names::NoReservedComponentNames;
 pub use no_template_key::NoTemplateKey;
 pub use no_textarea_mustache::NoTextareaMustache;
-pub use no_unused_vars::NoUnusedVars;
+pub use no_unused_vars::{ConfiguredNoUnusedVars, NoUnusedVars};
 pub use no_use_v_else_with_v_for::NoUseVElseWithVFor;
 pub use no_use_v_if_with_v_for::NoUseVIfWithVFor;
 pub use no_useless_template_attributes::NoUselessTemplateAttributes;
@@ -187,9 +187,9 @@ pub use attribute_hyphenation::{AttributeHyphenation, HyphenationStyle};
 pub use block_lang::BlockLang;
 pub use comment_directive::CommentDirective;
 pub use compatibility_sfc::{
-    EnforceStyleAttribute, NextTickStyle, NoContentOutsideBlock, NoDefineModelDefault,
-    NoPropsShadow, NoShadowNativeEvents, PreferSingleEventPayload, RequireMacroVariableName,
-    SortKeys, StyleAttribute,
+    EnforceStyleAttribute, NextTickPreference, NextTickStyle, NoContentOutsideBlock,
+    NoDefineModelDefault, NoPropsShadow, NoShadowNativeEvents, PreferSingleEventPayload,
+    RequireMacroVariableName, SortKeys, StyleAttribute,
 };
 pub use compatibility_template::{
     Camelcase, DotNotation, Eqeqeq, NoConsole, NoConstantCondition, NoEmptyPattern,
@@ -209,6 +209,7 @@ pub use mustache_interpolation_spacing::{
     MustacheInterpolationSpacing, SpacingStyle as MustacheInterpolationSpacingStyle,
 };
 pub use no_multi_spaces::NoMultiSpaces;
+pub(crate) use no_multi_spaces::regions::TsrxNoMultiSpaces;
 pub use no_multiple_template_root::NoMultipleTemplateRoot;
 pub use no_static_inline_styles::NoStaticInlineStyles;
 pub use prop_name_casing::{PropNameCasing, PropNameCasingOption};
@@ -224,7 +225,7 @@ pub use crate::rules::opinionated::vue::NoInlineStyle;
 pub use crate::rules::opinionated::vue::PreferPropsShorthand;
 pub use crate::rules::opinionated::vue::RequireComponentRegistration;
 pub use crate::rules::opinionated::vue::ScopedEventNames;
-pub use attribute_order::AttributeOrder;
+pub use attribute_order::{AttributeGroup, AttributeOrder, ConfiguredAttributeOrder};
 pub use no_lone_template::NoLoneTemplate;
 pub use no_non_component_keep_alive_child::NoNonComponentKeepAliveChild;
 pub use sfc_element_order::{SfcElementOrder, SfcElementOrderGroup, SfcElementOrderOptions};
@@ -318,7 +319,7 @@ fn register_if_missing(registry: &mut crate::rule::RuleRegistry, rule: Box<dyn c
 
 pub(crate) fn register_opt_in(registry: &mut crate::rule::RuleRegistry) {
     register_if_missing(registry, Box::new(EnforceStyleAttribute::default()));
-    register_if_missing(registry, Box::new(NextTickStyle));
+    register_if_missing(registry, Box::new(NextTickStyle::default()));
     register_if_missing(registry, Box::new(NoContentOutsideBlock));
     register_if_missing(registry, Box::new(NoDefineModelDefault));
     register_if_missing(registry, Box::new(NoPropsShadow));

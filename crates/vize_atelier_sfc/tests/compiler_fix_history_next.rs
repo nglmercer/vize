@@ -50,8 +50,11 @@ const LOOP_CURRENT: &str =
     include_str!("fixtures/fix-history/dynamic-loop-ref-for.api-67ef0.expected.json");
 const UNREF_CURRENT: &str =
     include_str!("fixtures/fix-history/computed-component-unref.api-67ef0.expected.json");
-const DIRECTIVE_CURRENT: &str =
+const DIRECTIVE_BINDING_REFERENCE: &str =
     include_str!("fixtures/fix-history/custom-directive-child-patch.api-67ef0.expected.json");
+const DIRECTIVE_CURRENT: &str = include_str!(
+    "fixtures/fix-history/custom-directive-child-patch.directive-text-14811.expected.json"
+);
 
 fn parse_archive(expected: &str, observed: &str) -> Result<(Value, Value), serde_json::Error> {
     let expected: Value = serde_json::from_str(expected)?;
@@ -235,10 +238,17 @@ fn custom_directive_children_keep_complete_patch_result() {
     assert_eq!(observed.get("result"), Some(&expected));
     let expected = support::vue_binding_kinds::advance(expected, &["ref"])
         .expect("advance archived Vue import bindings");
+    let binding_reference: Value =
+        serde_json::from_str(DIRECTIVE_BINDING_REFERENCE).expect("measured binding reference");
+    assert_eq!(
+        binding_reference, expected,
+        "only the reviewed Vue import bindings may change"
+    );
     let current: Value = serde_json::from_str(DIRECTIVE_CURRENT).expect("measured current Result");
     assert_eq!(
-        current, expected,
-        "only the reviewed Vue import bindings may change"
+        current,
+        directive_text_children_as_string(binding_reference),
+        "only directive text children and their unused helper may change"
     );
     assert_eq!(
         serde_json::to_value(compile_sfc(&descriptor, options))
@@ -246,4 +256,23 @@ fn custom_directive_children_keep_complete_patch_result() {
         current,
         "complete SFC result changed for fix 466fa3095"
     );
+}
+
+/// Directive elements with only text keep string children,
+/// so the measured array child and its now-unused helper import are retired.
+fn directive_text_children_as_string(mut result: Value) -> Value {
+    let code = result
+        .pointer_mut("/Ok/code")
+        .expect("measured Result carries code");
+    let measured = code.as_str().expect("code is a string");
+    let import = ", createTextVNode as _createTextVNode } from \"vue\"";
+    let children = "null, [\n    _createTextVNode(\"content\")\n  ], 512";
+    assert_eq!(measured.matches(import).count(), 1);
+    assert_eq!(measured.matches(children).count(), 1);
+    *code = Value::String(
+        measured
+            .replace(import, " } from \"vue\"")
+            .replace(children, "null, \"content\", 512"),
+    );
+    result
 }

@@ -82,6 +82,8 @@ regex.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 corsa.workspace = true
+# Per-document plugin hosts share the configured file-policy matcher.
+vize_carton = { workspace = true, features = ["project-file-policy"] }
 # The Tailwind rules match `linter.tailwind.entry` globs and start Node.js.
 globset.workspace = true
 which.workspace = true
@@ -116,6 +118,14 @@ harness = false
 
 [[bench]]
 name = "davinci_markup"
+harness = false
+
+[[bench]]
+name = "davinci_script_lint"
+harness = false
+
+[[bench]]
+name = "davinci_plugin_batch"
 harness = false
 
 [[test]]
