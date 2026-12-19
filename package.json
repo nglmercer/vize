@@ -1,0 +1,48 @@
+{
+  "name": "@remakelive/vize-mapper-linux-x64",
+  "version": "0.474.0-remake.14943.1",
+  "license": "MIT",
+  "description": "Standalone Vize TypeScript content mapper for testing Vue generic re-exports (Linux x64 glibc)",
+  "repository": "github:nglmercer/vize",
+  "gitHead": "8508dc2790f2291907e1e9eeafb934444a79d838",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./content-mapper-helpers": {
+      "import": {
+        "types": "./content-mapper-helpers.d.mts"
+      },
+      "require": {
+        "types": "./content-mapper-helpers.d.cts"
+      },
+      "types": "./content-mapper-helpers.d.ts"
+    }
+  },
+  "typescript": {
+    "contentMapper": {
+      "compilerOptions": [
+        "checkJs",
+        "noUnusedLocals",
+        "rootDir",
+        "module",
+        "moduleResolution",
+        "resolvePackageJsonExports",
+        "customConditions",
+        "baseUrl",
+        "paths",
+        "moduleSuffixes",
+        "noDtsResolution",
+        "preserveSymlinks"
+      ],
+      "dynamicConfig": true,
+      "exec": [
+        "./bin/vize-content-mapper"
+      ]
+    }
+  }
+}
