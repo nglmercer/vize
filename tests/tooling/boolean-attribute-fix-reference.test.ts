@@ -11,6 +11,7 @@ await test("7905 preserves whole originals and independent complete edit control
   const { cases, directory } = loadCases(root);
   const shell = fs.readFileSync(path.join(directory, "original-command.sh"), "utf8");
   const original = cases[0];
+  assert.ok(original);
   assert.equal(
     shell.split("cat > CardList.vue <<'VUE'\n")[1].split("\nVUE")[0] + "\n",
     original.source,

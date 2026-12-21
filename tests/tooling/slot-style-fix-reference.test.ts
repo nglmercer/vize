@@ -10,7 +10,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 await test("7905 slot contracts retain whole original carriers, edits and complete unsafe controls", () => {
   const { cases, originals } = loadCases(root);
   const original = cases[0];
-  const shell = originals.find((input) => input.file.endsWith("/original-command.sh")).text;
+  assert.ok(original);
+  const command = originals.find((input) => input.file.endsWith("/original-command.sh"));
+  assert.ok(command);
+  const shell = command.text;
   assert.equal(
     shell.split("cat > CardList.vue <<'VUE'\n")[1].split("\nVUE")[0] + "\n",
     original.source,
@@ -41,11 +44,12 @@ await test("7905 slot contracts retain whole original carriers, edits and comple
   );
   const requested = originals.find((input) =>
     input.file.endsWith("/original-requested-all-four.vue.fixture"),
-  ).text;
+  );
+  assert.ok(requested);
   const complete = fixedSource(original, true);
   assert.equal(
     complete.slice(complete.indexOf("<template>")),
-    requested.replace("<input disabled />", "<input disabled>"),
+    requested.text.replace("<input disabled />", "<input disabled>"),
   );
   for (const entry of cases) {
     const bytes = Buffer.from(entry.source);
@@ -55,8 +59,8 @@ await test("7905 slot contracts retain whole original carriers, edits and comple
       const text = bytes.subarray(0, finding.start).toString("utf8").split("\n");
       const endText = bytes.subarray(0, finding.end).toString("utf8").split("\n");
       assert.deepEqual(finding.utf16, {
-        start: { line: text.length - 1, character: text.at(-1).length },
-        end: { line: endText.length - 1, character: endText.at(-1).length },
+        start: { line: text.length - 1, character: text[text.length - 1].length },
+        end: { line: endText.length - 1, character: endText[endText.length - 1].length },
       });
       if (finding.edit) {
         const edit = finding.edit;
@@ -83,6 +87,7 @@ await test("7905 slot contracts retain whole original carriers, edits and comple
     "petite-vue-edit-refusal",
   ]) {
     const entry = cases.find((entry) => entry.id === id);
+    assert.ok(entry, id);
     assert.equal(entry.fixed, entry.source);
     assert.equal(entry.diagnostics.length, 1);
     assert.equal(entry.diagnostics[0].edit, null);
@@ -91,7 +96,9 @@ await test("7905 slot contracts retain whole original carriers, edits and comple
   const booleanCases = fs.readFileSync(
     path.join(root, "crates/vize_patina/tests/fixtures/issue-7905/cases.json"),
   );
-  assert.equal(JSON.parse(booleanCases).length, 21);
+  const booleanFixtures: unknown = JSON.parse(booleanCases.toString("utf8"));
+  assert.ok(Array.isArray(booleanFixtures));
+  assert.equal(booleanFixtures.length, 21);
   assert.equal(
     sha256(booleanCases),
     "562774614a706183787ec869a164438dff4b8d99e1847c97ffba5b83456cbf6c",

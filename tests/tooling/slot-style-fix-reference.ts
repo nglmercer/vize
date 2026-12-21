@@ -14,7 +14,17 @@ export interface SlotStyleCase {
   readonly diagnostics: readonly {
     readonly target: string;
     readonly message: string;
-    readonly edit?: unknown;
+    readonly start: number;
+    readonly end: number;
+    readonly utf16: {
+      readonly start: { readonly line: number; readonly character: number };
+      readonly end: { readonly line: number; readonly character: number };
+    };
+    readonly edit: {
+      readonly start: number;
+      readonly end: number;
+      readonly newText: string;
+    } | null;
   }[];
 }
 interface SlotStyleManifest {

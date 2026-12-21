@@ -7,6 +7,7 @@ import type { PinnedInput } from "./support/lint-cli-evidence.ts";
 
 export interface BooleanAttributeCase {
   readonly id: string;
+  readonly entry: "html" | "jsx" | "sfc" | "tsx";
   readonly filename: string;
   readonly source: string;
   readonly fixed: string;
@@ -15,7 +16,7 @@ export interface BooleanAttributeCase {
     readonly target: string;
     readonly name: string;
     readonly value: string;
-    readonly fix?: unknown;
+    readonly fix: boolean;
   }[];
 }
 interface BooleanAttributeManifest {
