@@ -157,6 +157,7 @@ export const NuxtErrorBoundary = defineComponent({
   },
 });
 
+/** Render a live region with the requested politeness level. */
 export const NuxtRouteAnnouncer = defineComponent({
   name: "NuxtRouteAnnouncer",
   props: {
@@ -172,6 +173,7 @@ export const NuxtRouteAnnouncer = defineComponent({
   },
 });
 
+/** Render a placeholder for the Nuxt welcome screen. */
 export const NuxtWelcome = defineComponent({
   name: "NuxtWelcome",
   setup() {
@@ -179,6 +181,7 @@ export const NuxtWelcome = defineComponent({
   },
 });
 
+/** Render the default slot locally without fetching an island. */
 export const NuxtIsland = defineComponent({
   name: "NuxtIsland",
   setup(_props, { slots }) {
@@ -186,6 +189,7 @@ export const NuxtIsland = defineComponent({
   },
 });
 
+/** Render the default slot or use the fallback slot when absent. */
 export const NuxtClientFallback = defineComponent({
   name: "NuxtClientFallback",
   setup(_props, { slots }) {
@@ -193,6 +197,7 @@ export const NuxtClientFallback = defineComponent({
   },
 });
 
+/** Render an image with the supplied source, size and alternative text. */
 export const NuxtImg = defineComponent({
   name: "NuxtImg",
   props: {
@@ -213,6 +218,7 @@ export const NuxtImg = defineComponent({
   },
 });
 
+/** Wrap the preview image in a picture element. */
 export const NuxtPicture = defineComponent({
   name: "NuxtPicture",
   props: {

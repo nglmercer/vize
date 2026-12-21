@@ -8,6 +8,7 @@ import { getFetchMocks, setFetchMocks } from "../context.js";
 
 export { setFetchMocks as _setFetchMocks };
 
+/** Look up an exact key first, then the first pattern contained in the key. */
 export function findMockData(key: string): unknown {
   const fetchMocks = getFetchMocks();
   // Exact match first
@@ -80,14 +81,17 @@ export function useLazyAsyncData<T = unknown>(
   return useAsyncData<T>(key, handler, { ...opts, lazy: true });
 }
 
+/** Resolve immediately because each mock result owns its data. */
 export function refreshNuxtData(_keys?: string | string[]): Promise<void> {
   return Promise.resolve();
 }
 
+/** Leave local result refs intact because the preview has no shared data cache. */
 export function clearNuxtData(_keys?: string | string[]): void {
   // no-op: each mock result owns its local refs.
 }
 
+/** Create a data ref from the matching mock response or null. */
 export function useNuxtData<T = unknown>(key: string): { data: Ref<T | null> } {
   const mockData = findMockData(key);
   return {
@@ -95,6 +99,7 @@ export function useNuxtData<T = unknown>(key: string): { data: Ref<T | null> } {
   };
 }
 
+/** Return a request function that looks up mock data without network access. */
 export function useRequestFetch() {
   return async <T = unknown>(url: string | URL): Promise<T> => {
     const mockData = findMockData(stringifyDataKey(url));

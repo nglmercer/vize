@@ -47,10 +47,12 @@ export function useRuntimeConfig() {
   return getRuntimeConfigState();
 }
 
+/** Read the reactive application configuration for this preview. */
 export function useAppConfig() {
   return getAppConfigState();
 }
 
+/** Merge the supplied top-level keys into the preview application configuration. */
 export function updateAppConfig(config: Record<string, unknown>): void {
   updateAppConfigState(config);
 }
@@ -110,10 +112,12 @@ export function defineNuxtPlugin(plugin: unknown): unknown {
   return plugin;
 }
 
+/** Return the supplied component definition unchanged. */
 export function defineNuxtComponent<T>(component: T): T {
   return component;
 }
 
+/** Schedule the callback on the next microtask. */
 export function onNuxtReady(callback: () => void): void {
   if (typeof queueMicrotask === "function") {
     queueMicrotask(callback);
@@ -122,6 +126,7 @@ export function onNuxtReady(callback: () => void): void {
   void Promise.resolve().then(callback);
 }
 
+/** Run a callback once per key until reset. Unkeyed callbacks share a single key. */
 export function callOnce<T>(
   keyOrFn: string | (() => T | Promise<T>),
   fn?: () => T | Promise<T>,
@@ -132,10 +137,12 @@ export function callOnce<T>(
   return runCallOnce(keyOrFn, fn ?? (() => undefined as T));
 }
 
+/** Return the next ID from the preview counter. */
 export function useId(): string {
   return nextNuxtId();
 }
 
+/** Resolve without reloading the gallery. */
 export function reloadNuxtApp(_options?: Record<string, unknown>): Promise<void> {
   return Promise.resolve();
 }

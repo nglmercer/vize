@@ -24,6 +24,7 @@ const fetchMocksState: Record<string, unknown> = {};
 const errorRef = ref<Error | null>(null);
 let idCounter = 0;
 
+/** Replace preview data from the supplied options, restoring defaults for omitted sections. */
 export function configureNuxtMuseaMocks(options: NuxtMuseaOptions = {}): void {
   setRouteConfig(options.route ?? {});
   setRuntimeConfig(options.runtimeConfig ?? {});
@@ -34,6 +35,7 @@ export function configureNuxtMuseaMocks(options: NuxtMuseaOptions = {}): void {
   setRequestConfig(options.request ?? {});
 }
 
+/** Restore preview defaults and clear cached refs, errors, call-once keys and the ID counter. */
 export function resetNuxtMuseaMocks(): void {
   setRouteConfig({});
   setRuntimeConfig({});
@@ -47,14 +49,17 @@ export function resetNuxtMuseaMocks(): void {
   idCounter = 0;
 }
 
+/** Return the reactive route shared by preview navigation and useRoute. */
 export function getRouteState(): NuxtMuseaRouteLocation {
   return routeState;
 }
 
+/** Update the current route in place, deriving missing fields from the path. */
 export function setRouteConfig(config: Partial<NuxtMuseaRouteLocation>): void {
   Object.assign(routeState, createRoute(config));
 }
 
+/** Normalize a path or route object without changing the current route. */
 export function resolveNavigationTarget(target: NuxtMuseaNavigationTarget): NuxtMuseaRouteLocation {
   if (typeof target === "string") {
     return createRoute({ path: target });
@@ -70,34 +75,42 @@ export function resolveNavigationTarget(target: NuxtMuseaNavigationTarget): Nuxt
   });
 }
 
+/** Return the reactive runtime configuration shared by preview components. */
 export function getRuntimeConfigState(): Record<string, unknown> {
   return runtimeConfigState;
 }
 
+/** Replace the runtime configuration and supply an empty public section when omitted. */
 export function setRuntimeConfig(config: NuxtMuseaOptions["runtimeConfig"]): void {
   replaceRecord(runtimeConfigState, { public: {}, ...config });
 }
 
+/** Return the reactive application configuration. */
 export function getAppConfigState(): Record<string, unknown> {
   return appConfigState;
 }
 
+/** Replace all application configuration keys in place. */
 export function setAppConfig(config: Record<string, unknown>): void {
   replaceRecord(appConfigState, config);
 }
 
+/** Merge top-level keys into the current application configuration. */
 export function updateAppConfigState(config: Record<string, unknown>): void {
   Object.assign(appConfigState, config);
 }
 
+/** Return the current mapping from request patterns to mock responses. */
 export function getFetchMocks(): Record<string, unknown> {
   return fetchMocksState;
 }
 
+/** Replace all request patterns and their mock responses. */
 export function setFetchMocks(mocks: Record<string, unknown>): void {
   replaceRecord(fetchMocksState, mocks);
 }
 
+/** Return a shared state ref, running the initializer only for a new key. */
 export function getStateRef<T>(key: string, init?: () => T): Ref<T | undefined> {
   const existing = stateRefs.get(key);
   if (existing) {
@@ -110,6 +123,7 @@ export function getStateRef<T>(key: string, init?: () => T): Ref<T | undefined> 
   return state;
 }
 
+/** Discard cached state refs and seed a new ref for every supplied key. */
 export function setStateMocks(mocks: Record<string, unknown>): void {
   stateRefs.clear();
   for (const [key, value] of Object.entries(mocks)) {
@@ -117,6 +131,7 @@ export function setStateMocks(mocks: Record<string, unknown>): void {
   }
 }
 
+/** Forget the specified state keys or clear the entire state cache when omitted. */
 export function clearStateRefs(keys?: string | string[]): void {
   if (keys == null) {
     stateRefs.clear();
@@ -128,6 +143,7 @@ export function clearStateRefs(keys?: string | string[]): void {
   }
 }
 
+/** Return a shared in-memory cookie ref, initializing it on first access. */
 export function getCookieRef<T>(name: string, init?: () => T): Ref<T | undefined> {
   const existing = cookieRefs.get(name);
   if (existing) {
@@ -140,6 +156,7 @@ export function getCookieRef<T>(name: string, init?: () => T): Ref<T | undefined
   return cookie;
 }
 
+/** Replace the cookie cache with refs for the supplied names. */
 export function setCookieMocks(mocks: Record<string, unknown>): void {
   cookieRefs.clear();
   for (const [key, value] of Object.entries(mocks)) {
@@ -147,28 +164,34 @@ export function setCookieMocks(mocks: Record<string, unknown>): void {
   }
 }
 
+/** Return the reactive URL and headers used by the preview request. */
 export function getRequestState(): { url: string; headers: Record<string, string> } {
   return requestState;
 }
 
+/** Replace request headers and use the local preview URL when no URL is supplied. */
 export function setRequestConfig(request: NonNullable<NuxtMuseaOptions["request"]>): void {
   requestState.url = request.url ?? DEFAULT_REQUEST_URL;
   requestState.headers = { ...request.headers };
 }
 
+/** Return the shared ref holding the current preview error. */
 export function getErrorRef(): Ref<Error | null> {
   return errorRef;
 }
 
+/** Set the active error or pass null to clear it. */
 export function setError(error: Error | null): void {
   errorRef.value = error;
 }
 
+/** Allocate the next sequential preview ID, starting at musea-nuxt-1. */
 export function nextNuxtId(): string {
   idCounter += 1;
   return `musea-nuxt-${idCounter}`;
 }
 
+/** Reserve the key before invoking the callback and resolve subsequent calls to undefined. */
 export async function runCallOnce<T>(
   key: string,
   fn: () => T | Promise<T>,

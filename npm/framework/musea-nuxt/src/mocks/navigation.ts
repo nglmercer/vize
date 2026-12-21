@@ -44,14 +44,17 @@ export function setPageLayout(_layout: string | false): void {
   // no-op
 }
 
+/** Resolve immediately without fetching component chunks. */
 export function prefetchComponents(_to: NuxtMuseaNavigationTarget): Promise<void> {
   return Promise.resolve();
 }
 
+/** Resolve immediately without loading additional components. */
 export function preloadComponents(_to: NuxtMuseaNavigationTarget): Promise<void> {
   return Promise.resolve();
 }
 
+/** Resolve immediately without loading the destination route. */
 export function preloadRouteComponents(_to: NuxtMuseaNavigationTarget): Promise<void> {
   return Promise.resolve();
 }

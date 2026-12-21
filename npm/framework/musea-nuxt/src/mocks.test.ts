@@ -264,3 +264,26 @@ void test("installNuxtMuseaMocks does not replace a RouterLink the app already r
   assert.equal(app.component("RouterLink"), existingLink);
   assert.equal(app.component("RouterView"), existingView);
 });
+
+void test("omitting preview options restores the documented defaults", async () => {
+  const mocks = await loadRuntime();
+  mocks.resetNuxtMuseaMocks();
+  mocks.configureNuxtMuseaMocks({
+    route: { path: "/custom" },
+    runtimeConfig: { public: { api: "/api" } },
+    appConfig: { title: "Preview" },
+    cookieMocks: { theme: "dark" },
+    stateMocks: { count: 42 },
+    fetchMocks: { "/items": [1] },
+    request: { url: "https://preview.test/", headers: { accept: "text/plain" } },
+  });
+  mocks.configureNuxtMuseaMocks();
+  assert.equal(mocks.useRoute().fullPath, "/");
+  assert.deepEqual(mocks.useRuntimeConfig(), { public: {} });
+  assert.deepEqual(mocks.useAppConfig(), {});
+  assert.equal(mocks.useCookie("theme").value, undefined);
+  assert.equal(mocks.useState("count").value, undefined);
+  assert.equal(mocks.useNuxtData("/items").data.value, null);
+  assert.equal(mocks.useRequestURL().href, "http://localhost:3000/");
+  assert.deepEqual(mocks.useRequestHeaders(), {});
+});

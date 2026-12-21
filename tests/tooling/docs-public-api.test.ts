@@ -52,6 +52,16 @@ const packages = [
     source: new URL("../../npm/create-fresco/src/", import.meta.url),
   },
   {
+    name: "@vizejs/musea-nuxt",
+    sourceRoot: new URL("../../npm/framework/musea-nuxt/", import.meta.url),
+    minimumDeclarations: 88,
+    minimumOptionalMembers: 7,
+    entrypoints: [
+      new URL("framework/musea-nuxt/src/index.ts", npmRoot),
+      new URL("framework/musea-nuxt/src/auto-imports.ts", npmRoot),
+    ],
+  },
+  {
     name: "@vizejs/musea-mcp-server",
     sourceRoot: npmRoot,
     minimumDeclarations: 2,

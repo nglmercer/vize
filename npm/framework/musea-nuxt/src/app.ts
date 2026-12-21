@@ -36,6 +36,7 @@ const builtInComponents = {
   NuxtPicture,
 };
 
+/** Register preview components, globals and the Nuxt app provider while preserving an installed router. */
 export function installNuxtMuseaMocks(app: App, options: NuxtMuseaOptions = {}): App {
   configureNuxtMuseaMocks(options);
 
@@ -69,6 +70,7 @@ function assignGlobalUnlessDefined(target: object, key: string, value: unknown):
   (target as Record<string, unknown>)[key] = value;
 }
 
+/** Create a Vue app setup callback that installs the supplied preview mocks. */
 export function createNuxtMuseaPreviewSetup(options: NuxtMuseaOptions = {}) {
   return (app: App) => {
     installNuxtMuseaMocks(app, options);
