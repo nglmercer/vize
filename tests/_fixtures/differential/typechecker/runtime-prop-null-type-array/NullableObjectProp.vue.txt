@@ -1,0 +1,11 @@
+<script setup lang="ts">
+const props = defineProps({
+  user: { type: [Object, null], required: true },
+  text: { type: [String, null], required: true },
+  items: { type: [Array, null], required: true },
+})
+const user: Record<string, any> = props.user
+const text: string = props.text
+const items: unknown[] = props.items
+const nullableUser: Record<string, any> | null = props.user
+</script>

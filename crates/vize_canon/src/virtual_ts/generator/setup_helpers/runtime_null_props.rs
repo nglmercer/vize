@@ -8,7 +8,12 @@ use oxc_span::GetSpan;
 use vize_carton::{CompactString, FxHashSet, append};
 use vize_croquis::Croquis;
 
-pub(super) fn keys(program: &Program<'_>, summary: &Croquis) -> Option<CompactString> {
+pub(super) struct NullPropKeys {
+    any: CompactString,
+    nullable: CompactString,
+}
+
+pub(super) fn keys(program: &Program<'_>, summary: &Croquis) -> Option<NullPropKeys> {
     let call = summary.macros.define_props()?;
     if call.type_args.is_some() || !call.runtime_args.as_deref()?.contains("null") {
         return None;
@@ -17,6 +22,7 @@ pub(super) fn keys(program: &Program<'_>, summary: &Croquis) -> Option<CompactSt
         start: call.start,
         end: call.end,
         names: Vec::new(),
+        nullable_names: Vec::new(),
     };
     for statement in &program.body {
         let span = statement.span();
@@ -24,21 +30,31 @@ pub(super) fn keys(program: &Program<'_>, summary: &Croquis) -> Option<CompactSt
             visitor.visit_statement(statement);
         }
     }
+    let any = key_union(visitor.names)?;
+    let nullable = key_union(visitor.nullable_names)?;
+    if any.is_empty() && nullable.is_empty() {
+        return None;
+    }
+    Some(NullPropKeys { any, nullable })
+}
+
+fn key_union(names: Vec<CompactString>) -> Option<CompactString> {
     let mut keys = CompactString::default();
-    for name in visitor.names {
+    for name in names {
         let key = serde_json::to_string(name.as_str()).ok()?;
         if !keys.is_empty() {
             keys.push_str(" | ");
         }
         keys.push_str(&key);
     }
-    (!keys.is_empty()).then_some(keys)
+    Some(keys)
 }
 
 struct NullProps {
     start: u32,
     end: u32,
     names: Vec<CompactString>,
+    nullable_names: Vec<CompactString>,
 }
 impl<'a> Visit<'a> for NullProps {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
@@ -50,6 +66,7 @@ impl<'a> Visit<'a> for NullProps {
                 && let Some(object) = object(argument)
             {
                 self.names = owned_null_keys(object);
+                self.nullable_names = owned_nullable_array_keys(object);
             }
         } else if call.span.start <= self.start && self.end <= call.span.end {
             walk::walk_call_expression(self, call);
@@ -120,7 +137,52 @@ fn null_option(value: &Expression<'_>) -> bool {
     }
     false
 }
-fn owned_null_keys(object: &ObjectExpression<'_>) -> Vec<CompactString> {
+fn array_with_null(value: &Expression<'_>) -> bool {
+    match value {
+        Expression::ArrayExpression(array) => array
+            .elements
+            .iter()
+            .any(|element| element.as_expression().is_some_and(null)),
+        Expression::ParenthesizedExpression(inner) => array_with_null(&inner.expression),
+        Expression::TSAsExpression(inner) => {
+            let mut annotation = &inner.type_annotation;
+            while let TSType::TSParenthesizedType(paren) = annotation {
+                annotation = &paren.type_annotation;
+            }
+            (is_const(annotation) || matches!(annotation, TSType::TSAnyKeyword(_)))
+                && array_with_null(&inner.expression)
+        }
+        Expression::TSSatisfiesExpression(inner) => array_with_null(&inner.expression),
+        Expression::TSNonNullExpression(inner) => array_with_null(&inner.expression),
+        _ => false,
+    }
+}
+
+fn nullable_array_option(value: &Expression<'_>) -> bool {
+    if array_with_null(value) {
+        return true;
+    }
+    let Some(options) = object(value) else {
+        return false;
+    };
+    for item in options.properties.iter().rev() {
+        let ObjectPropertyKind::ObjectProperty(prop) = item else {
+            return false;
+        };
+        let Some(key) = name(&prop.key, prop.computed) else {
+            return false;
+        };
+        if key == "type" {
+            return array_with_null(&prop.value);
+        }
+    }
+    false
+}
+
+fn owned_keys(
+    object: &ObjectExpression<'_>,
+    accepts: fn(&Expression<'_>) -> bool,
+) -> Vec<CompactString> {
     let mut seen = FxHashSet::default();
     let mut keys = Vec::new();
     for item in object.properties.iter().rev() {
@@ -130,7 +192,7 @@ fn owned_null_keys(object: &ObjectExpression<'_>) -> Vec<CompactString> {
         let Some(key) = name(&prop.key, prop.computed) else {
             break;
         };
-        if seen.insert(key) && null_option(&prop.value) {
+        if seen.insert(key) && accepts(&prop.value) {
             keys.push(key.into());
         }
     }
@@ -138,7 +200,20 @@ fn owned_null_keys(object: &ObjectExpression<'_>) -> Vec<CompactString> {
     keys
 }
 
-pub(super) fn emit(ts: &mut crate::virtual_ts::TextBuf, keys: &str, hoisted: bool, generic: bool) {
+fn owned_null_keys(object: &ObjectExpression<'_>) -> Vec<CompactString> {
+    owned_keys(object, null_option)
+}
+
+fn owned_nullable_array_keys(object: &ObjectExpression<'_>) -> Vec<CompactString> {
+    owned_keys(object, nullable_array_option)
+}
+
+pub(super) fn emit(
+    ts: &mut crate::virtual_ts::TextBuf,
+    keys: &NullPropKeys,
+    hoisted: bool,
+    generic: bool,
+) {
     let boolean_keys = if generic {
         "$DefinePropsBooleanKeys"
     } else {
@@ -149,9 +224,20 @@ pub(super) fn emit(ts: &mut crate::virtual_ts::TextBuf, keys: &str, hoisted: boo
     let typed = vize_carton::cstr!(
         "__DefineProps<__LooseRequired<_T>, {extract}<{boolean_keys}<_T>, keyof __LooseRequired<_T>>>"
     );
-    let runtime = vize_carton::cstr!(
-        "__RuntimePropShape<_T> & {{ readonly [K in keyof _T & ({keys})]: any }}"
-    );
+    let nullable = keys.nullable.as_str();
+    let runtime = if nullable.is_empty() {
+        vize_carton::CompactString::from("__RuntimePropShape<_T>")
+    } else {
+        vize_carton::cstr!(
+            "$MappedOmit<__RuntimePropShape<_T>, {nullable}> & {{ readonly [K in keyof _T & ({nullable})]: __RuntimePropShape<_T>[K] | null }}"
+        )
+    };
+    let any = keys.any.as_str();
+    let runtime = if any.is_empty() {
+        runtime
+    } else {
+        vize_carton::cstr!("{runtime} & {{ readonly [K in keyof _T & ({any})]: any }}")
+    };
     if hoisted {
         append!(
             *ts,
@@ -221,6 +307,44 @@ mod tests {
             };
             let expression = declaration.declarations[0].init.as_ref().unwrap();
             let names = owned_null_keys(object(expression).unwrap());
+            assert_eq!(
+                names,
+                expected
+                    .into_iter()
+                    .map(CompactString::new)
+                    .collect::<Vec<_>>(),
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_final_null_members_mark_a_runtime_type_array_nullable() {
+        for (input, expected) in [
+            ("{ target: { type: [String, null] } }", vec!["target"]),
+            ("{ target: [Object, null] }", vec!["target"]),
+            (
+                "{ target: { type: [String, null] } as const }",
+                vec!["target"],
+            ),
+            ("{ target: [String] }", vec![]),
+            ("{ target: { type: null } }", vec![]),
+            ("{ target: { type: [String, null], type: Number } }", vec![]),
+            ("{ target: [String, null], target: Number }", vec![]),
+            ("{ target: Number, target: [String, null] }", vec!["target"]),
+            ("{ target: [String, null], ...options }", vec![]),
+            ("{ ...options, target: [String, null] }", vec!["target"]),
+        ] {
+            let source = format!("const props = ({input});");
+            let allocator = Allocator::default();
+            let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+            assert!(parsed.diagnostics.is_empty(), "{input}");
+            let Some(Statement::VariableDeclaration(declaration)) = parsed.program.body.first()
+            else {
+                panic!("variable fixture");
+            };
+            let expression = declaration.declarations[0].init.as_ref().unwrap();
+            let names = owned_nullable_array_keys(object(expression).unwrap());
             assert_eq!(
                 names,
                 expected
